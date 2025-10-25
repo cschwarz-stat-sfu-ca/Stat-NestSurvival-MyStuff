@@ -1,0 +1,353 @@
+
+
+%\begin{frame}
+%\frametitle{Outline}
+%\tableofcontents
+%\end{frame}
+
+\section{Nest Age covariates using \protect \RMark}
+\begin{frame}[fragile]
+\frametitle{Nest x Time covariates}
+These covariates vary by nest for each day of the study. These are unlikely to be
+used in nest studies except for {\bf Nest Age}.\\[2mm]
+In general, if you have 60 days in your study, each nest will need columns of data
+for each day of the study, i.e. an $n \times D$ matrix of values!\\[2mm]
+This get even more unwieldly if the covariate is categorical with $k$ categories because you need to create $k-1$
+indicator columns for each day of the study resulting in a $n \times D \times k-1$ matrix of values!\\[2mm]
+However, \RMark\ and \MARK\ have a shortcut for {\bf Nest Age}.
+
+
+\end{frame}
+
+
+
+\begin{frame}[fragile]
+\frametitle{Age effects}
+
+\RMark\ used the variable {\bf AgeDay1} for the age of the nest on the first day of the season.
+\begin{quote}
+"Because the age variable is for the first day of the nesting season, this value will be negative for
+all the nests in the sample except those that were initiated (started) on or before day 1."\\[2mm]
+" The age variable as described above might seem a bit odd at
+first glance. Why do we want to work with the age of each nest on the first date of the nesting season?
+The short answer is it allows us to generate each nest’s age on every other day of the nesting season and
+these are critical to have if we think that DSR might vary by nest age. "
+\end{quote}
+The variable {\bf AgeDay1} in the datafile.which generates a variable {\bf NestAge}  for every day for every nest
+that can be used
+in the modelling.
+
+
+\end{frame}
+
+
+\begin{frame}[fragile]
+\frametitle{Including age effects}
+
+Open the \textit{killdeer.xlsx} workbook.\\[2mm]
+
+For example, here is some data in the {\it killdeer-age} worksheet:
+\begin{tabular}{lrrrrr}
+id & FirstFound & LastPresent & LastChecked & Fate & AgeDay1\\
+/*A*/ & 1 & 9 & 9 & 0 & 1\\
+/*B*/ & 5 & 5 & 9 & 1 & -2\\
+/*C*/ & 5 & 40 & 40 & 0 & -3 \\
+...
+\end{tabular}
+
+Notice that $Fate=1$ is a nest failure.\\
+Interpret the {\bf AgeDay1} variable.
+
+\end{frame}
+
+
+\begin{frame}[fragile]
+\frametitle{Analysis of killdeer data using \RMark}
+
+Open the \textit{killdeer-age.R} script.\\[2mm]
+
+We read in the raw data. \\
+{\bf Notice the fieldnames MUST match exactly as given.} but the order of columns can differ. The {\it id} column is optional.
+\begin{lstlisting}
+killdata <- readxl::read_excel("Killdeer.xlsx", 
+                               sheet="killdeer-age")
+head(killdata)
+\end{lstlisting}
+
+\begin{verbatim}
+> head(killdata)
+    id FirstFound LastPresent LastChecked Fate Freq AgeDay1
+1 /*A*/          1           9           9    0    1       0
+2 /*B*/          5           5           9    1    1      -2
+3 /*C*/          5          40          40    0    1      -3
+4 /*D*/          9          32          32    0    1      -4
+5 /*E*/          7           8           8    0    1      -4
+6 /*F*/          3          15          15    0    1       1 
+\end{verbatim}
+
+\end{frame}
+
+
+\begin{frame}[fragile]
+\frametitle{Analysis of killdeer data using \RMark}
+What are the parameter names for this model in \RMark?
+\begin{lstlisting}
+setup.parameters("Nest", check=TRUE)
+\end{lstlisting}
+
+\begin{verbatim}
+> setup.parameters("Nest", check=TRUE)
+[1] "S
+\end{verbatim}
+
+\end{frame}
+
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Analysis of killdeer data using \RMark}
+Process the data
+\begin{lstlisting}
+kill.proc <- process.data(killdata, model="Nest", nocc=40)
+kill.proc
+\end{lstlisting}
+{\bf nocc} is the MAXIMUM number of days on which nests are located.
+
+\begin{verbatim}
+> kill.proc
+$data
+   id    FirstFound LastPresent LastChecked  Fate  freq
+ 1 /*A*/          1           9           9     0     1
+
+$model
+[1] "Nest"
+
+$mixtures
+[1] 1
+
+$freq
+   group1
+1       1
+2       1
+...
+\end{verbatim}
+
+\end{frame}
+
+
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Analysis of killdeer data using \RMark}
+
+Examine the \textit{ddl} and modify as needed (refer to later programs)
+\begin{lstlisting}
+# 2. Examine and/or modify the ddl. (Not done here)
+kill.ddl <- make.design.data(kill.proc)
+kill.ddl 
+\end{lstlisting}
+
+\begin{verbatim}
+> # 2. Examine and/or modify the ddl. (Not done here)
+> kill.ddl <- make.design.data(kill.proc)
+> str(kill.ddl)
+List of 2
+ $ S       :'data.frame':	39 obs. of  7 variables:
+  ..$ par.index  : int [1:39] 1 2 3 4 5 6 7 8 9 10 ...
+  ..$ model.index: num [1:39] 1 2 3 4 5 6 7 8 9 10 ...
+  ..$ group      : Factor w/ 1 level "1": 1 1 1 1 1 1 1 1 1 1 ...
+  ..$ age        : Factor w/ 39 levels "0","1","2","3",..: 1 2 3 4 5 6 7 8 9 10 ...
+  ..$ time       : Factor w/ 39 levels "1","2","3","4",..: 1 2 3 4 5 6 7 8 9 10 ...
+  ..$ Age        : num [1:39] 0 1 2 3 4 5 6 7 8 9 ...
+  ..$ Time       : num [1:39] 0 1 2 3 4 5 6 7 8 9 ...
+ 
+> kill.ddl
+$S
+   par.index model.index group age time Age Time
+1          1           1     1   0    1   0    0
+2          2           2     1   1    2   1    1
+3          3           3     1   2    3   2    2
+4          4           4     1   3    4   3    3
+....
+\end{verbatim}
+Notice the difference between $time$ and $Time$, etc.
+\end{frame}
+
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Analysis of killdeer data using \RMark}
+Fit a model using the \function{mark()} function.\\
+You need to specify a model for $S$ using the usual \R\ model notation.\\
+Here we model $DSR$ as a function of nest age
+\begin{lstlisting}
+mod.res <-  RMark::mark(kill.proc,
+                          model="Nest",
+                          model.parameters=list(
+                            S   =list(formula=~NestAge)
+                          )
+  )
+summary(mod.Sdot)
+\end{lstlisting}
+
+\begin{verbatim}
+> summary(mod.res)
+Output summary for Nest model
+Name : S(~NestAge) 
+
+Npar :  2
+-2lnL:  42.38081
+AICc :  46.43878
+
+Beta
+                estimate        se        lcl       ucl
+S:(Intercept)  3.7952906 0.7988475  2.2295494 5.3610318
+S:NestAge     -0.0188125 0.0516282 -0.1200038 0.0823789
+
+
+Real Parameter S
+         1         2         3         4         5         6         7         8         9        10        11        12        13       14
+ 0.9813396 0.9809919 0.9806379 0.9802775 0.9799105 0.9795368 0.9791563 0.9787688 0.9783744 0.9779727 0.9775638 0.9771475 0.9767236 0.976292
+        15        16      17        18        19        20       21        22        23        24        25       26       27        28
+ 0.9758527 0.9754054 0.97495 0.9744864 0.9740145 0.9735341 0.973045 0.9725472 0.9720404 0.9715246 0.9709995 0.970465 0.969921 0.9693673
+        29        30        31        32        33       34        35        36        37        38        39
+ 0.9688037 0.9682301 0.9676463 0.9670521 0.9664474 0.965832 0.9652057 0.9645684 0.9639198 0.9632598 0.9625882
+\end{verbatim}
+CAUTION: The reported estimates are the estimated DSR on day 1 at the average value of nest age across the observed nests.
+\end{frame}
+
+
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Analysis of killdeer data using \RMark}
+
+Beta, Real, Derived estimates
+\begin{lstlisting}
+# look at estimates on beta and original scale
+mod.res$results$beta  # on the logit scale
+
+mod.res$results$real# on the regular 0-1 scale for each site
+\end{lstlisting}
+
+\begin{verbatim}
+> mod.res$results$beta  # on the logit scale
+                estimate        se        lcl       ucl
+S:(Intercept)  3.7952906 0.7988475  2.2295494 5.3610318
+S:NestAge     -0.0188125 0.0516282 -0.1200038 0.0823789
+> 
+> mod.res$results$real# on the regular 0-1 scale for each day AVERAGE OVER NEST AGE
+              estimate        se       lcl       ucl fixed    note
+S g1 a0 t1   0.9813396 0.0222450 0.8294276 0.9982449              
+S g1 a1 t2   0.9809919 0.0217489 0.8399191 0.9980340              
+S g1 a2 t3   0.9806379 0.0212325 0.8498100 0.9977991              
+S g1 a3 t4   0.9802775 0.0206960 0.8591143 0.9975377              
+S g1 a4 t5   0.9799105 0.0201399 0.8678479 0.9972474               
+\end{verbatim}
+CAUTION: The reported real estimates are the estimated DSR on day 1 at the average value of nest age across the observed nests.\\
+\end{frame}
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Analysis of killdeer data with nest age}
+CAUTION: The reported real estimates are the estimated DSR on day 1 at the average value of nest age across the observed nests.\\
+\begin{lstlisting}
+# The real estimates are not useful because the value for each day is averaged over the
+# nest ages at that time.
+# For example, the beta values are shown above and the
+# logit(DSR) for nest 1 day old is
+logit_DSR_1 = sum( mod.res$results$beta$estimate *c(1,1))
+logit_DSR_1
+# and estimate of survival of nest 1 day old is
+1/(1+exp(-logit_DSR_1))
+
+# compared to 
+head(mod.res$results$real)
+
+# The average nest age at day 1 is
+average_nest_age_1 = mean(killdata$AgeDay1)
+average_nest_age_1
+logit_DSR_1_avg = sum( mod.res$results$beta$estimate *c(1,average_nest_age_1))
+logit_DSR_1_avg
+# and estimate of survival of nest on day 1 at average age of nests is
+1/(1+exp(-logit_DSR_1_avg))  # now matches the real estimates
+
+\end{lstlisting}
+\begin{verbatim}
+> logit_DSR_1 = sum( mod.res$results$beta$estimate *c(1,1))
+> logit_DSR_1
+[1] 3.776478
+> # and estimate of survival of nest 1 day old is
+> 1/(1+exp(-logit_DSR_1))
+[1] 0.9776096
+> 
+> # compared to 
+> head(mod.res$results$real)
+            estimate        se       lcl       ucl fixed    note
+S g1 a0 t1 0.9813396 0.0222450 0.8294276 0.9982449              
+> 
+> # The average nest age at day 1 is
+> average_nest_age_1 = mean(killdata$AgeDay1)
+> average_nest_age_1
+[1] -8.888889
+> logit_DSR_1_avg = sum( mod.res$results$beta$estimate *c(1,average_nest_age_1))
+> logit_DSR_1_avg
+[1] 3.962513
+> # and estimate of survival of nest on day 1 at average age of nests is
+> 1/(1+exp(-logit_DSR_1_avg))  # now matches the real estimates
+[1] 0.9813396
+\end{verbatim}
+\end{frame}
+
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Analysis of killdeer data with nest age}
+
+We need to use \function{covariate.predictions()} to get the actual relationship
+of DSR and nest age.
+\begin{lstlisting}
+# First get the all.diff.index values for each day of the study.
+get.real(mod.res, param="S", se=TRUE)
+# we see that all.diff.index==1 is for nest survival on day 1 of the study
+
+# we will predict then the DSR for day 1 at various ages
+pred.ages <- data.frame(NestAge1=1:20, index=1)
+covariate.predictions(mod.res, data=pred.ages )$estimates[1:10,]
+\end{lstlisting}
+
+\begin{verbatim}
+> # First get the all.diff.index values for each day of the study.
+> get.real(mod.res, param="S", se=TRUE)
+             all.diff.index par.index  estimate        se       lcl       ucl fixed    note group age time Age Time
+S g1 a0 t1                1         1 0.9813396 0.0222450 0.8294276 0.9982449                   1   0    1   0    0
+...
+> # we will predict then the DSR for day 1 at various ages
+> pred.ages <- data.frame(NestAge1=1:20, index=1)
+> covariate.predictions(mod.res, data=pred.ages )$estimates[1:10,]
+   vcv.index model.index par.index NestAge1 index  estimate         se       lcl       ucl fixed
+1          1           1         1        1     1 0.9776096 0.01653021 0.9085721 0.9948142      
+2          1           1         1        2     1 0.9771941 0.01588040 0.9138054 0.9942588      
+3          1           1         1        3     1 0.9767711 0.01523016 0.9185801 0.9936599      
+4          1           1         1        4     1 0.9763404 0.01458597 0.9229012 0.9930196      
+5          1           1         1        5     1 0.9759019 0.01395614 0.9267692 0.9923424      
+6          1           1         1        6     1 0.9754555 0.01335112 0.9301786 0.9916358      
+7          1           1         1        7     1 0.9750010 0.01278398 0.9331179 0.9909114      
+8          1           1         1        8     1 0.9745384 0.01227066 0.9355674 0.9901857      
+9          1           1         1        9     1 0.9740674 0.01183018 0.9374996 0.9894801      
+10         1           1         1       10     1 0.9735879 0.01148422 0.9388784 0.9888214
+\end{verbatim}
+
+\end{frame}
+
+
+\begin{frame}[fragile]
+\frametitle{Analysis of killdeer data with nest age}
+\includegraphics[width=\textwidth]{Images/killdear-age.png}
+\end{frame}
+
+\begin{frame}[fragile]
+\frametitle{Analysis of killdeer data with nest age}
+Use model averaging to investigate if nest age is a useful covariate.
+\begin{verbatim}
+> collect.models(type="Nest")
+        model npar     AICc DeltaAICc    weight Deviance
+1       S(~1)    1 44.52951  0.000000 0.7220459 42.51028
+2 S(~NestAge)    2 46.43878  1.909265 0.2779541 42.38081
+\end{verbatim}
+\end{frame}
+

@@ -1,0 +1,70 @@
+
+
+%\begin{frame}
+%\frametitle{Outline}
+%\tableofcontents
+%\end{frame}
+\section{Summary - Overall}
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Overall Summary}
+
+\begin{itemize}
+\item Apparent nest success is positively biased because of failure to account for exposure.
+\item Mayfield method is an approximate method that assumes constant DSR but is unable to account for covariates.
+
+\item Modern modelling uses maximum likelihood estimation
+\begin{itemize}
+\item Available in n \MARK, \RMark, and logistic exposure models.
+\item Tradeoff between flexibility and ease of use
+\item Goodness-of-fit is underdeveloped for nest success models, but see
+\url{http://www.montana.edu/rotella/nestsurv/}
+\item Random effects can be implemented in \MARK\ and logistic exposure models.
+\item Use AIC for model selection and model averaging rather than null hypothesis testing.
+\end{itemize}
+
+\framebreak
+\item Survival analysis methods (from medicine) can also be used
+\begin{itemize}
+\item Parametric survival modelling. Not covered in this course, but constant DSR = exponential/geometric distribution for time to failure.
+\item Cox Proportional Hazard model accounts for undefined baseline hazard and then proportionate effects of covariates.
+\item Hazard ratio is of prime interest; DSR much more difficult to determine.
+\end{itemize}
+
+\item Additional complications
+\begin{itemize}
+\item Sample sizes needed to detect effects - simulation methods likely best
+\item Individual nest effects (frailty models) with random effects for nests to account for heterogeneity in DSR
+\item Spatial effects so that nests close together have similar fates
+\item Random effects for multi-year and multi-site studies
+\item Random effects for designed experiments, e.g.\ multiple sandbars for each treatment and multiple nests measured on each sandbar.
+\end{itemize}
+\end{itemize}
+\end{frame}
+
+
+
+
+\begin{frame}
+\frametitle{Nest survival - Final Summary}
+\begin{center}
+Where to get help?
+\end{center}
+
+\begin{itemize}
+\item PhiDot forum \url{http://www.phidot.org/forum/index.php}
+\item cschwarz.stat.sfu.ca @ gmail.com
+\end{itemize}
+\vspace{1cm}
+\begin{center}
+{\LARGE DON'T PANIC!}
+\end{center}
+\end{frame}
+
+
+
+
+
+
+
+

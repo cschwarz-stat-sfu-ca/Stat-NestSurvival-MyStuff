@@ -1,0 +1,678 @@
+
+
+%\begin{frame}
+%\frametitle{Outline}
+%\tableofcontents
+%\end{frame}
+
+\section{Basic logexp() models}
+
+\begin{frame}
+\frametitle{Logistic exposure models in \R}
+Logistic Exposure Models
+\begin{itemize}
+\item Uses only \R\ to do analysis - \function{glm()} with special link function created by
+Mark Herzog and Ben Bolker after the \SAS\ code by Terry Shaffer (2004).
+\item Need to load a function and preprocess the data.
+\item Very close approximation for time/age dependent models.
+\item Need to have a deep understanding of \R\ to use effectively.
+\item Relatively easy to add random effects. 
+\end{itemize}
+
+\end{frame}
+
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Logistic exposure models in \R}
+Extension of link function for \function{glm()} and related functions.\\
+Refer to {\it logistic.exposure.R} file
+
+\begin{lstlisting}
+logexp <- function(exposure = 1)
+{
+  linkfun <- function(mu) qlogis(mu^(1/exposure))
+  ## FIXME: is there some trick we can play here to allow
+  ##   evaluation in the context of the 'data' argument?
+  linkinv <- function(eta)  plogis(eta)^exposure
+  logit_mu_eta <- function(eta) {
+    ifelse(abs(eta)>30,.Machine$double.eps,
+           exp(eta)/(1+exp(eta))^2)
+  }
+  mu.eta <- function(eta) {       
+    exposure * plogis(eta)^(exposure-1) *
+      logit_mu_eta(eta)
+  }
+  valideta <- function(eta) TRUE
+  link <- paste("logexp(", deparse(substitute(exposure)), ")",
+                sep="")
+  structure(list(linkfun = linkfun, linkinv = linkinv,
+                 mu.eta = mu.eta, valideta = valideta, 
+                 name = link),
+            class = "link-glm")
+}
+\end{lstlisting}
+Basic idea is that survival over $x$ days is $DSR^x$.\\
+PROBLEM. The exposure data is separate from the {\it data=xxx} argument in the \function{glm()} call which
+has implications for predictions in some cases.
+\end{frame}
+
+
+\begin{frame}[fragile]
+\frametitle{Logistic exposure models in \R}
+
+Basic steps in analysis:
+\begin{itemize}
+\item Input the nest data and preprocess the data (to get the proper effective sample size).
+\begin{itemize}
+\item Expand to daily records when the nest is known to be ``alive''
+\item One final record when nest fails but date of failure is unknown.
+\item Carefully define day and nest age.
+\end{itemize}
+\item Define factors and covariates data frame
+\item Fit some model using the  \function{glm()} function.
+\item Extract information from returned object in the usual way
+\item Model selection using the \package{AICmodavg} package.
+\item Obtain predictions on logit scale and transform to regular scale
+\item Plot/report the results
+\end{itemize}
+
+\end{frame}
+
+
+%------------------------------------------------------------------------
+
+
+\begin{frame}[fragile]
+\frametitle{Logistic exposure models in \R}
+
+Open the \textit{killdeer.xlsx} workbook.\\[2mm]
+
+For example, here is some data:
+\begin{tabular}{lrrrr}
+id & FirstFound & LastPresent & LastChecked & Fate \\
+/*A*/ & 1 & 9 & 9 & 0 \\
+/*B*/ & 5 & 5 & 9 & 1 \\
+/*C*/ & 5 & 40 & 40 & 0 \\
+...
+\end{tabular}
+
+Notice that $Fate=1$ is a nest failure.
+\end{frame}
+
+
+\begin{frame}[fragile]
+\frametitle{Analysis of killdeer data using logistic exposure}
+
+Open the \textit{killdeer-le.R} script.\\[2mm]
+
+We read in the raw data. \\
+{\bf Notice the fieldnames MUST match exactly as given.} but the order of columns can differ. The {\it id} column is optional.
+\begin{lstlisting}
+killdata <- readxl::read_excel("Killdeer.xlsx", 
+                               sheet="killdeer")
+head(killdata)
+\end{lstlisting}
+
+\begin{verbatim}
+> head(killdata)
+  id    FirstFound LastPresent LastChecked  Fate  Freq
+1 /*A*/          1           9           9     0     1
+2 /*B*/          5           5           9     1     1
+3 /*C*/          5          40          40     0     1
+4 /*D*/          9          32          32     0     1
+5 /*E*/          7           8           8     0     1
+6 /*F*/          3          15          15     0     
+\end{verbatim}
+\end{frame}
+
+
+\begin{frame}[fragile]
+\frametitle{Analysis of killdeer data using logistic exposure}
+Expand the data to get the effective sample size as noted in GIM Chapter 17, page 17-8..\\
+Each day the nest is ``alive'' generates a single record.\\
+Final interval when nest fails generates a single record.\\
+
+\begin{lstlisting}
+# We expand the data to generate the effective sample size
+killdata2 <- expand.nest.data(killdata)
+killdata2
+\end{lstlisting}
+
+\end{frame}
+
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Analysis of killdeer data using logistic exposure}
+Consider how the data are expanded:\\[2mm]
+Original data:
+\begin{verbatim}
+  id    FirstFound LastPresent LastChecked  Fate  Freq
+1 /*A*/          1           9           9     0     1
+\end{verbatim}
+\vspace{2mm}
+Expanded data:
+\begin{verbatim}
+       First    Last  Last          Exp
+   id  Found Present Checked Fate Freq Day osure Survive
+ /*A*/     1       9       9    0    1   1     1    1
+ /*A*/     1       9       9    0    1   2     1    1
+ /*A*/     1       9       9    0    1   3     1    1
+ /*A*/     1       9       9    0    1   4     1    1
+ /*A*/     1       9       9    0    1   5     1    1
+ /*A*/     1       9       9    0    1   6     1    1
+ /*A*/     1       9       9    0    1   7     1    1
+ /*A*/     1       9       9    0    1   8     1    1
+\end{verbatim}
+
+\end{frame}
+
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Analysis of killdeer data using logistic exposure}
+Consider how the data are expanded:\\[2mm]
+Original data:
+\begin{verbatim}
+  id    FirstFound LastPresent LastChecked  Fate  Freq
+2 /*B*/          5           5           9     1     1
+\end{verbatim}
+\vspace{2mm}
+Expanded data:
+\begin{verbatim}
+          First    Last  Last          Exp
+      id  Found Present Checked Fate Freq Day osure Survive
+ /*B*/     5       5       9    1    1     7     4    0
+\end{verbatim}
+\end{frame}
+
+\input{course-notes-effective-sample-size}
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Analysis of killdeer data using logistic exposure}
+
+Use \function{glm()} to analyze the data.
+\begin{lstlisting}
+fit.Sdot <- glm(Survive~1,
+         family=binomial(link=logexp(killdata2$Exposure)),
+         data=killdata2)
+summary(fit.Sdot)
+\end{lstlisting}
+Notice that you analyze the SURVIVAL and not the failure (as in \RMark).\\
+Notice how you specify the exposure separately from the {\it data=}. This has (bad) implications if you subset the data.\\
+\framebreak
+This gives.
+\begin{verbatim}
+> summary(fit.Sdot)
+Coefficients:
+            Estimate Std. Error z value Pr(>|z|)    
+(Intercept)   3.5570     0.4085   8.708   <2e-16 ***
+
+    Null deviance: 54.491  on 209  degrees of freedom
+Residual deviance: 42.510  on 209  degrees of freedom
+AIC: 44.51
+
+> -2*logLik(fit.Sdot)
+'log Lik.' 42.51028 (df=1)
+\end{verbatim}
+This is the DSR on the LOGIT scale.\\
+\framebreak
+Compare with output from \RMark\
+\begin{verbatim}
+Npar :  1
+## -2lnL:  42.51028
+## AICc :  44.52951
+## 
+## Beta
+##               estimate        se      lcl      ucl
+## S:(Intercept) 3.557002 0.4141776 2.745214 4.368791
+\end{verbatim}
+\end{frame}
+
+
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Analysis of killdeer data using logistic exposure}
+
+We need to back transform the estimated DSR ourselves (groan).
+\begin{lstlisting}
+# Convert the logit(DSR) to DSR
+DSR <- expit(coef(fit.Sdot))
+DSR.se <- arm::se.coef(fit.Sdot)*DSR*(1-DSR)
+cat("DSR ", DSR, "(SE ", DSR.se, ")\n")
+
+# Find confidence intervals by taking expit of confit of coefficients
+expit(confint(fit.Sdot))
+\end{lstlisting}
+This uses the delta method to find the se of a function of the parameters
+
+\begin{verbatim}
+> arm::se.coef(fit.Sdot)
+(Intercept) 
+  0.4084682 
+> DSR.se <- arm::se.coef(fit.Sdot)*DSR*(1-DSR)
+> cat("DSR ", DSR, "(SE ", DSR.se, "\n")
+DSR  0.9722669 (SE  0.01101394 
+
+> # Find confidence intervals by taking expit of confit of coefficients
+> confint(fit.Sdot)
+   2.5 %   97.5 % 
+2.835970 4.488518 
+
+> # Find confidence intervals by taking expit of confit of coefficients
+> expit(confint(fit.Sdot))
+    2.5 %    97.5 % 
+
+0.9445889 0.9888876 
+\end{verbatim}
+
+Compare with output from \RMark\
+\begin{verbatim}
+##             estimate        se       lcl       ucl fixed    note
+## S g1 a0 t1 0.9722669 0.0111679 0.9396425 0.9874919
+\end{verbatim}
+CIs differ because of different method of computing ci of beta coefficients.
+\end{frame}
+
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Analysis of killdeer data using logistic exposure}
+We need to compute the nest survival ourselves (groan)
+
+\begin{lstlisting}
+# Compute the nest survival
+days <- 39
+NS <- DSR^days
+NS.se <- DSR.se * days * DSR^(days-1)
+cat("NS ", days," days ", NS, "(SE ", NS.se, ")\n")
+\end{lstlisting}
+
+This gives.
+\begin{verbatim}
+> cat("NS ", days," days ", NS, "(SE ", NS.se, ")\n")
+NS  39  days  0.3339133 (SE  0.1475216 )
+\end{verbatim}
+
+Compare to \RMark\
+\begin{verbatim}
+> mod.res$results$derived$"S Overall Survival"
+   estimate        se       lcl       ucl
+1 0.3339134 0.1495833 0.1182906 0.6519547
+\end{verbatim}
+
+\end{frame}
+
+
+
+%---------------------------------------------------------------------------------------------
+
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Analysis of killdeer data using logistic exposure}
+Linear trend in DSR
+\begin{lstlisting}
+fit.linear <- glm(Survive~Day,
+         family=binomial(link=logexp(killdata2$Exposure)),
+         data=killdata2)
+summary(fit.linear)
+\end{lstlisting}
+
+This gives:
+\begin{verbatim}
+            Estimate Std. Error z value Pr(>|z|)    
+(Intercept)  4.97938    1.35377   3.678 0.000235 ***
+Day         -0.06149    0.05106  -1.204 0.228446    
+
+AIC: 44.997
+\end{verbatim}
+\framebreak
+Compare to \RMark\ values:
+\begin{verbatim}
+## Name : S(~Time) 
+## 
+## Npar :  2
+## -2lnL:  40.97847
+## AICc :  45.03644
+## 
+## Beta
+##                 estimate        se        lcl       ucl
+## S:(Intercept)  4.9372980 1.3402857  2.3103379 7.5642581
+## S:Time        -0.0622855 0.0526986 -0.1655748 0.0410037
+\end{verbatim}
+Results differ slight because of treatment of date for final intervals.
+\end{frame}
+
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Analysis of killdeer data using logistic exposure}
+Linear trend in DSR - predicting DSR.
+We can use the predict function here because the default exposure is 1 day.
+\begin{lstlisting}
+# We now want to predict the DSR for days 1..39
+# In this case predict() will work on the logit scale, but we need to expit the results
+pred.data <- data.frame(Day=1:39)
+logit.dsr.pred <- predict(fit.linear, newdata=pred.data, se.fit=TRUE)  
+
+# put these together in a data frame
+dsr <- cbind(pred.data, logit.dsr=logit.dsr.pred$fit, logit.dsr.se=logit.dsr.pred$se.fit)
+head(dsr)
+dsr$dsr <- expit(dsr$logit.dsr)
+dsr$dsr.se <- dsr$logit.dsr.se* dsr$dsr * (1-dsr$dsr)
+head(dsr)
+\end{lstlisting}
+\framebreak
+This gives:
+\begin{verbatim}
+> head(dsr)
+  Day logit.dsr logit.dsr.se       dsr      dsr.se
+1   1  4.917891     1.305189 0.9927386 0.009408717
+2   2  4.856401     1.256804 0.9922816 0.009625636
+3   3  4.794910     1.208639 0.9917961 0.009834179
+4   4  4.733420     1.160720 0.9912804 0.010032802
+5   5  4.671930     1.113081 0.9907325 0.010219886
+6   6  4.610440     1.065758 0.9901505 0.010393754
+\end{verbatim}
+\framebreak
+Compare to \RMark\ values:
+\begin{verbatim}
+##               estimate        se       lcl       ucl fixed    note
+## S g1 a0 t1   0.9928771 0.0094787 0.9097296 0.9994816              
+## S g1 a1 t2   0.9924229 0.0097027 0.9126190 0.9993915              
+## S g1 a2 t3   0.9919398 0.0099182 0.9153905 0.9992862              
+## S g1 a3 t4   0.9914263 0.0101238 0.9180448 0.9991630              
+## S g1 a4 t5   0.9908803 0.0103177 0.9205823 0.9990191              
+## S g1 a5 t6   0.9902999 0.0104980 0.9230028 0.9988512              
+\end{verbatim}
+Results differ slight because of treatment of date for final intervals.
+\end{frame}
+
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Analysis of killdeer data using logistic exposure}
+We can plot in the usual way.
+\includegraphics[width=0.8 \textwidth]{Images/killdeer-linear-S-le.png}\\
+Why is the fit curved?
+
+\end{frame}
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Analysis of killdeer data using logistic exposure}
+Quadratic trend in DSR - similar to linear trend.\\
+We can use the predict function here because the default exposure is 1 day.\\
+Consult code.
+\end{frame}
+
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Analysis of killdeer data using logistic exposure}
+$S$ varies in first/second half of the study.\\
+\begin{lstlisting}
+killdata2$studyhalf <- car::recode(killdata2$Day,
+                       " lo:20='1st'; 21:hi='2nd'")
+head(killdata2)
+
+fit.2part <- glm(Survive~studyhalf,
+         family=binomial(link=logexp(killdata2$Exposure)),
+         data=killdata2)
+summary(fit.2part)
+\end{lstlisting}
+\framebreak
+This gives
+\begin{verbatim}
+             Estimate Std. Error z value Pr(>|z|)    
+(Intercept)    3.8604     0.7077   5.455 4.89e-08 ***
+studyhalf2nd  -0.4986     0.8666  -0.575    0.565    
+
+AIC: 46.173
+\end{verbatim}
+\framebreak
+Compare to \RMark\ results
+\begin{verbatim}
+Npar :  2
+## -2lnL:  41.92815
+## AICc :  45.98612
+## 
+## Beta
+##                  estimate        se       lcl      ucl
+## S:(Intercept)   3.9413016 0.7140400  2.541783 5.340820
+## S:studyhalf2nd -0.6514382 0.8772159 -2.370781 1.067905
+\end{verbatim}
+Ambiguity about interval that straddle the boundary between first and second half
+as the $Day$ variable is the midpoint of the interval.
+\end{frame}
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Analysis of killdeer data using logistic exposure}
+The predictions are made in the usual way.\\
+\end{frame}
+
+%---------------------------------------------------------------------------------------------
+
+\begin{frame}
+\frametitle{Analysis of killdeer data using logistic exposure}
+Model averaging -- use \package{AICcmodavg} package (or similar packages) 
+
+\end{frame}
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Analysis of killdeer data using logistic exposure}
+Open the {\it killdeer-modavg-le.r} script.\\[2mm]
+We will compare four models\\[2mm]
+
+Data read in the usual way.\\
+Expand data in the usual way.\\
+Add relevant variables to the data frame.\\
+
+\framebreak
+\begin{lstlisting}
+killdata <- readxl::read_excel("Killdeer.xlsx", 
+                               sheet="killdeer")
+head(killdata)
+
+# We expand the data to generate the effective sample size
+killdata2 <- expand.nest.data(killdata)
+head(killdata2)
+
+# Add the Day2 term and the first/second half variables
+killdata2$Day2 <- (killdata2$Day-20)^2
+killdata2$studyhalf <- car::recode(killdata2$Day,
+              " lo:20='1st'; 21:hi='2nd'")
+
+\end{lstlisting}
+\end{frame}
+
+
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Analysis of killdeer data using logistic exposure}
+Create the model set. Order of the potential models is not important
+\begin{lstlisting}
+model.list.csv <- textConnection(
+" S
+ ~1
+ ~Day
+ ~Day+Day2
+ ~studyhalf
+")
+
+model.list <- read.csv(model.list.csv, header=TRUE, as.is=TRUE, strip.white=TRUE)
+model.list$model.number <- 1:nrow(model.list)
+model.list
+\end{lstlisting}
+\end{frame}
+
+
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Analysis of killdeer data using logistic exposure}
+Fit all of the models in the model set:
+\begin{lstlisting}
+model.fits <- plyr::dlply(model.list, c("S","model.number"),
+                    function(x,input.data, input.ddl){
+  cat("\n\n***** Starting ", unlist(x), "\n")
+  
+  fit <- glm(formula=as.formula(paste("Survive", eval(x$S))),
+        family=binomial(link=logexp(input.data$Exposure)),
+        data=input.data)
+  fit
+  
+},input.data=killdata2)
+\end{lstlisting}
+\R\ successively fits the models and stores results in a big list
+\end{frame}
+
+
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Analysis of killdeer data using logistic exposure}
+Compute the AIC table.
+\begin{lstlisting}
+AICcmodavg::aictab(model.fits)
+\end{lstlisting}
+
+\begin{verbatim}
+Model selection based on AICc:
+
+             K  AICc Delta_AICc AICcWt Cum.Wt     LL
+~Day+Day2.3  3 43.88       0.00   0.37   0.37 -18.88
+~1.1         1 44.53       0.65   0.27   0.64 -21.26
+~Day.2       2 44.69       0.82   0.25   0.89 -20.32
+~studyhalf.4 2 46.23       2.35   0.11   1.00 -21.09
+\end{verbatim}
+\end{frame}
+
+
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Analysis of killdeer data using logistic exposure}
+Get model average value of DSR using custom model averaging facilities.\\
+Multi-step process
+\begin{itemize}
+\item Estimate the DSR for each model at each day
+\item Extract model information
+\item Use custom model averaging function.
+\end{itemize}
+\end{frame}
+
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Analysis of killdeer data using logistic exposure}
+
+1. Estimate DSR for each model for each day
+\begin{lstlisting}
+pred.data      <- data.frame(Day=1:39)
+pred.data$Day2 <- (pred.data$Day-20)^2  # we need to match coding above
+pred.data$studyhalf <- car::recode(pred.data$Day,
+                        " lo:20='1st'; 21:hi='2nd'")
+
+dsr.indiv <- plyr::ldply(model.fits, function(x,pred.data){
+   # get the predictions on the logit scale and then back transform
+    logit.dsr.pred <- predict(x, newdata=pred.data, 
+                se.fit=TRUE)  
+
+    # put these together in a data frame
+    dsr <- cbind(pred.data, logit.dsr=logit.dsr.pred$fit,
+              logit.dsr.se=logit.dsr.pred$se.fit)
+    dsr$dsr   <- expit(dsr$logit.dsr)
+    dsr$dsr.se <- dsr$logit.dsr.se* dsr$dsr * (1-dsr$dsr)
+    dsr
+},pred.data=pred.data)\end{lstlisting}
+
+\begin{verbatim}
+> head(plotdata.indiv)
+   S model.number Day Day2 studyhalf logit.dsr logit.dsr.se       dsr     dsr.se
+1 ~1            1   1  361       1st  3.557002    0.4084693 0.9722669 0.01101397
+2 ~1            1   2  324       1st  3.557002    0.4084693 0.9722669 0.01101397
+3 ~1            1   3  289       1st  3.557002    0.4084693 0.9722669 0.01101397
+4 ~1            1   4  256       1st  3.557002    0.4084693 0.9722669 0.01101397
+5 ~1            1   5  225       1st  3.557002    0.4084693 0.9722669 0.01101397
+6 ~1            1   6  196       1st  3.557002    0.4084693 0.9722669 0.01101397
+\end{verbatim}
+\end{frame}
+
+
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Analysis of killdeer data using logistic exposure}
+
+2. Extract model information (log likelihood, number of parameters, sample size)
+\begin{lstlisting}
+model.info <- plyr::ldply(model.fits, function(x){
+    #browser()
+    logL <- logLik(x)
+    K    <- length(coef(x))
+    nobs <- nrow(x$data)
+    data.frame(logL=logL, K=K, nobs=nobs)
+})
+model.info
+\end{lstlisting}
+
+\begin{verbatim}
+> model.info
+           S model.number      logL K nobs
+1         ~1            1 -21.25514 1  210
+2       ~Day            2 -20.31785 2  210
+3  ~Day+Day2            3 -18.88091 3  210
+4 ~studyhalf            4 -21.08636 2  210
+\end{verbatim}
+\end{frame}
+
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Analysis of killdeer data using logistic exposure}
+3. Use Custom model averaging function for each day
+\begin{lstlisting}
+dsr.ma <- plyr::ddply(dsr.indiv, c("Day"), function(x, model.info){
+   # merge the model information with the estimates
+   x <-merge(x, model.info)
+   # get the model averaged values
+   #browser()
+   ma <- AICcmodavg::modavgCustom(x$logL, x$K, 
+                    modnames=x$S, 
+                    nobs=x$nobs,
+                    estimate=x$dsr, se=x$dsr.se)
+   data.frame(dsr=ma$Mod.avg.est, 
+         dsr.se=ma$Uncond.SE, 
+         dsr.lcl=ma$Lower.CL, 
+         dsr.ucl=ma$Upper.CL)
+},model.info=model.info)
+\end{lstlisting}
+
+The individual DSR values are model averaged:
+\begin{verbatim}
+> head(dsr.ma)
+  Day       dsr     dsr.se   dsr.lcl  dsr.ucl
+1   1 0.9614451 0.06878004 0.8266387 1.096251
+2   2 0.9666242 0.05174868 0.8651987 1.068050
+3   3 0.9705807 0.03934304 0.8934697 1.047692
+4   4 0.9736046 0.03041289 0.9139964 1.033213
+5   5 0.9759166 0.02408579 0.9287093 1.023124
+6   6 0.9776827 0.01970441 0.9390627 1.016303
+> \end{verbatim}
+
+\end{frame}
+
+
+
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Analysis of killdeer data using logistic exposure}
+Plotting the individual curves and the model averaged curve.
+
+\includegraphics[width=0.80 \textwidth]{Images/killdeer-modavg-le.png}
+
+\end{frame}
+
+
+
+\begin{frame}[fragile]
+\frametitle{Analysis of killdeer data using logistic exposure}
+It is also possible to model average the derived parameters such as nest success in a similar way (not shown)\\
+\end{frame}
+
+
+
+
+
+
+
+
+

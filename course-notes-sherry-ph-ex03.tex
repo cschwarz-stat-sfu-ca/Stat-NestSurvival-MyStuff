@@ -1,0 +1,93 @@
+
+
+%\begin{frame}
+%\frametitle{Outline}
+%\tableofcontents
+%\end{frame}
+
+
+\begin{frame}
+\frametitle{Exercise - Sherry - 3 - Cox PH models}
+\includegraphics[width=\textwidth]{Images/sherry-title.png}
+
+\end{frame}
+
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Exercise - Sherry - 3  - Cox PH models}
+
+Refer to Table 1b.
+\begin{enumerate}
+\item Make similar Table 1b 
+\item Look at estimated beta from top model and contrast to results in paper.
+\item Check baseline hazard.
+\item Check proportion assumption
+\end{enumerate}
+
+
+\framebreak
+Results from Cox PH model for best model
+\begin{verbatim}
+Model selection based on AICc:
+
+                               K    AICc Delta_AICc AICcWt Cum.Wt       LL
+2.~DBH+Pred+ MT +JR +NAge      5 2010.66       0.00   0.25   0.25 -1000.32
+6.~DBH+Pred+ MT +JR            4 2010.75       0.10   0.24   0.50 -1001.37
+3.~DBH+Pred+ MT +MR +JR +NAge  6 2011.49       0.83   0.17   0.67  -999.73
+4.~DBH+Pred+ MT +JT +JR  +NAge 6 2012.33       1.67   0.11   0.78 -1000.16
+5.~DBH+Pred+ MT +JR +NAge +Den 6 2012.48       1.82   0.10   0.88 -1000.23
+7.~DBH+Pred+ MT +MR +NAge      5 2013.88       3.22   0.05   0.93 -1001.93
+8.~DBH+Pred+ MT +NAge          4 2014.20       3.54   0.04   0.97 -1003.10
+9.~DBH+Pred+ MT +MR +NAge +Den 6 2015.19       4.53   0.03   1.00 -1001.59
+1.~DBH                                                                    1 2026.34      15.69   0.00   1.00 -1012.17
+\end{verbatim}
+
+
+\framebreak
+Estimates from best fitting model
+\begin{verbatim}
+          coef exp(coef)  se(coef)      z Pr(>|z|)    
+DBH  -0.021668  0.978565  0.005399 -4.013 5.99e-05 ***
+Pred  0.080875  1.084236  0.031459  2.571  0.01015 *  
+MT   -0.186446  0.829904  0.063393 -2.941  0.00327 ** 
+JR   -0.003219  0.996786  0.001353 -2.380  0.01732 *  
+NAge -0.019749  0.980445  0.013571 -1.455  0.14560    
+
+      exp(coef) exp(-coef) lower .95 upper .95
+DBH     0.9786     1.0219    0.9683    0.9890
+Pred    1.0842     0.9223    1.0194    1.1532
+MT      0.8299     1.2050    0.7329    0.9397
+JR      0.9968     1.0032    0.9941    0.9994
+NAge    0.9804     1.0199    0.9547    1.0069
+\end{verbatim}
+
+\framebreak
+Baseline hazard
+\includegraphics[width=0.8\textwidth]{Images/sherry-ph-basehazard.png}\\
+Appears to be general increase in hazard over time.\\
+
+\framebreak
+Test for proportioNAgel hazard assumption of best model
+\begin{verbatim}
+              rho chisq     p
+DBH       -0.0604 0.876 0.349
+Pred       0.0291 0.164 0.686
+MT        -0.0764 1.099 0.294
+JR         0.0657 0.841 0.359
+NAge       0.0968 1.768 0.184
+GLOBAL            5.173 0.395
+\end{verbatim}
+
+\framebreak
+\includegraphics[width=0.8\textwidth]{Images/sherry-ph-best-testprop.png}\\
+Look for flatness of curves.\\
+Curves appear to be relatively flat except for June rain fall early in season but CI are very wide.
+\end{frame}
+
+
+
+
+
+
+
+

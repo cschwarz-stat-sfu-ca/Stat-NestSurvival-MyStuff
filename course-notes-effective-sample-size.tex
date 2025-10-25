@@ -1,0 +1,33 @@
+
+
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Effective Sample Size}
+What is the effective sample size?\\[2mm]
+
+Consider nest entry:
+\begin{tabular}{lrrrr}
+id & FirstFound & LastPresent & LastChecked & Fate \\
+/*A*/ & 1 & 9 & 9 & 0 \\
+/*B*/ & 5 & 5 & 9 & 1 \\
+/*C*/ & 5 & 40 & 40 & 0 \\
+...
+\end{tabular}
+
+\begin{itemize}
+\item We assume that nest fate in each day is independent of nest fate in any other day, so a span of $x$ days
+is equivalent to $x$ individual visits to a nest. So for nest $A$, there are effectively 8 data values for the interval from 1 to  9 days.
+\item For the last interval, we don't know the time of failure, so this is counted as one interval.
+\item So for the above 3 nests, the effective sample size is
+\begin{itemize}
+\item Nest A:  8 
+\item Nest B: 1
+\item Nest C: 35
+\end{itemize}
+Note a slight error in GIM, Chapter 17, page 17-8 where they miscount by 1.\\
+The assumption of independent fates for each day is quite strong (!)
+\end{itemize}
+
+
+
+\end{frame}

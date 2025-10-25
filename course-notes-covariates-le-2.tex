@@ -1,0 +1,186 @@
+
+
+%\begin{frame}
+%\frametitle{Outline}
+%\tableofcontents
+%\end{frame}
+
+\section{Nest Age covariates using logexp() models}
+\begin{frame}[fragile]
+\frametitle{Nest x Time covariates - logexp() models}
+These covariates vary by nest for each day of the study. These are unlikely to be
+used in nest studies except for {\bf Nest Age}.\\[2mm]
+Much simpler in the logistic exposure models because you have a record 
+for each day in the study for each nest (after expansion).\\[2mm]
+Some approximation is done for last interval where failure of a nest occurs but
+the time of the failure is unknown. The midpoint of the interval is used for the
+time of the study and nest age.
+
+
+\end{frame}
+
+
+
+\begin{frame}[fragile]
+\frametitle{Age effects - logexp() models}
+
+The variable {\bf AgeDay1} for the age of the nest on the first day of the season.
+The variable {\bf AgeDay1} in the datafile.is then used to generate a variable {\bf NestAge}  for every day for every nest
+when the data is expanded.
+in the modelling.
+\end{frame}
+
+
+\begin{frame}[fragile]
+\frametitle{Including age effects - logexp() models}
+
+Open the \textit{killdeer.xlsx} workbook.\\
+Open the \textit{killdeer-age.R} script.\\[2mm]
+
+We read in the raw data and expand the data \\
+{\bf Notice the fieldnames MUST match exactly as given.} but the order of columns can differ. The {\it id} column is optional.
+\begin{lstlisting}
+killdata <- readxl::read_excel("Killdeer.xlsx", 
+                               sheet="killdeer-age")
+head(killdata)
+
+killdata2 <- expand.nest.data(killdata)
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile,allowframebreaks]
+\frametitle{Including age effects - logexp() models}
+
+Look at expanded data and ages
+\begin{verbatim}
+       First
+    id Found LastPresent LastChecked AgeDay1 Day NestAge
+ /*A*/     1           9           9       0   1       0
+ /*A*/     1           9           9       0   2       1
+ /*A*/     1           9           9       0   3       2
+ /*A*/     1           9           9       0   4       3
+ /*A*/     1           9           9       0   5       4
+ /*A*/     1           9           9       0   6       5
+ /*A*/     1           9           9       0   7       6
+ /*A*/     1           9           9       0   8       7
+ 
+ /*B*/     5           5           9      -2   7       4
+ 
+ /*C*/     5          40          40      -3   5       1
+ /*C*/     5          40          40      -3   6       2
+ /*C*/     5          40          40      -3   7       3
+ /*C*/     5          40          40      -3   8       4
+ /*C*/     5          40          40      -3   9       5
+\end{verbatim}
+Note that age assigned to midpoint of last interval.
+\end{frame}
+
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Including age effects - logexp() models}
+
+ Fit a model with  $DSR$ as a function of nest age
+\begin{lstlisting}
+mod.age <-  glm(Survive~NestAge,
+         family=binomial(link=logexp(killdata2$Exposure)),
+         data=killdata2)
+summary(mod.age)
+\end{lstlisting}
+
+\framebreak
+This gives the output
+\begin{verbatim}
+            Estimate Std. Error z value Pr(>|z|)    
+(Intercept)  3.89120    0.79883   4.871 1.11e-06 ***
+NestAge     -0.02589    0.04996  -0.518    0.604    
+
+-AIC: 46.257
+\end{verbatim}
+
+\framebreak
+\RMark\ output:
+\begin{verbatim}
+> summary(mod.res)
+Output summary for Nest model
+Name : S(~NestAge) 
+
+Npar :  2
+-2lnL:  42.38081
+AICc :  46.43878
+
+Beta
+                estimate        se        lcl       ucl
+S:(Intercept)  3.7952906 0.7988475  2.2295494 5.3610318
+S:NestAge     -0.0188125 0.0516282 -0.1200038 0.0823789
+\end{verbatim}
+\end{frame}
+
+
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Analysis of killdeer data with nest age}
+
+We predict the relationship between DSR and nest age in the usual way.
+\begin{lstlisting}
+# predict surival as a function of nest age
+pred.data <- data.frame(NestAge=1:10)
+logit.dsr.pred.age <- predict(mod.age, newdata=pred.data, se.fit=TRUE)  
+
+# put these together in a data frame
+dsr.age <- cbind(pred.data, logit.dsr=logit.dsr.pred.age$fit, logit.dsr.se=logit.dsr.pred.age$se.fit)
+head(dsr.age)
+dsr.age$dsr <- expit(dsr.age$logit.dsr)
+dsr.age$dsr.se <- dsr.age$logit.dsr.se* dsr.age$dsr * (1-dsr.age$dsr)
+head(dsr.age)
+\end{lstlisting}
+
+\framebreak
+\begin{verbatim}
+> head(dsr.age)
+  NestAge logit.dsr logit.dsr.se       dsr     dsr.se
+1       1  3.865309    0.7563272 0.9794737 0.01520592
+2       2  3.839419    0.7147924 0.9789467 0.01473193
+3       3  3.813528    0.6744015 0.9784064 0.01424829
+4       4  3.787638    0.6353727 0.9778526 0.01376021
+5       5  3.761747    0.5979726 0.9772849 0.01327448
+6       6  3.735857    0.5625264 0.9767030 0.01279988
+\end{verbatim}
+
+\framebreak
+\RMark\ output
+\begin{verbatim}
+NestAge1 index  estimate         se       lcl       ucl fixed
+ 1     1 0.9776096 0.01653021 0.9085721 0.9948142      
+ 2     1 0.9771941 0.01588040 0.9138054 0.9942588      
+3     1 0.9767711 0.01523016 0.9185801 0.9936599      
+4     1 0.9763404 0.01458597 0.9229012 0.9930196      
+5     1 0.9759019 0.01395614 0.9267692 0.9923424      
+6     1 0.9754555 0.01335112 0.9301786 0.9916358      
+\end{verbatim}
+Differences due to last interval.
+\end{frame}
+
+
+\begin{frame}[fragile]
+\frametitle{Analysis of killdeer data with nest age}
+\includegraphics[width=\textwidth]{Images/killdeer-age-le.png}
+\end{frame}
+
+\begin{frame}[fragile]
+\frametitle{Analysis of killdeer data with nest age}
+Use model averaging to investigate if nest age is a useful covariate.
+\begin{verbatim}
+     K  AICc Delta_AICc AICcWt Cum.Wt     LL
+Mod2 1 44.53       0.00   0.71   0.71 -21.26
+Mod1 2 46.31       1.79   0.29   1.00 -21.13
+\end{verbatim}
+
+\RMark\ output
+\begin{verbatim}
+> collect.models(type="Nest")
+        model npar     AICc DeltaAICc    weight Deviance
+1       S(~1)    1 44.52951  0.000000 0.7220459 42.51028
+2 S(~NestAge)    2 46.43878  1.909265 0.2779541 42.38081
+\end{verbatim}
+\end{frame}
+

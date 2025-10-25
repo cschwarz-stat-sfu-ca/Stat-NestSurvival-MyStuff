@@ -1,0 +1,59 @@
+%%%%%%%
+%%%%%%% DON"T FORGET TO AUTHORIZE COMMENTING
+%%%%%%%
+
+
+\documentclass{beamer}
+%\usepackage[latin1]{inputenc}
+\usepackage{graphicx}
+\usetheme{Warsaw}
+\setbeamertemplate{headline}{}
+\input{defs} % include definitions
+
+\title[Nest Survival]{Design and Analysis of Nest Survival Studies \\ Part 1 \\ Using \RMark}
+\author{Carl James Schwarz  \inst{1} \and Jim Rivers \inst{2}}
+
+\institute{\inst{1} StatMathComp Consulting  \\ Port Moody, BC, Canada \\ cschwarz.stat.sfu.ca @ gmail.com \and%
+               \inst{2} Oregon State University \\ Corvalis, Oregon \\  Jim.Rivers @ oregonstate.edu}
+
+\date{}
+
+
+% refer to the following URL for hints on beamer
+%        http://www.math.umbc.edu/~rouben/beamer/quickstart-Z-H-27.html#node_sec_27
+%gets rid of bottom navigation bars
+\setbeamertemplate{footline}[page number]{}
+
+%gets rid of navigation symbols
+\setbeamertemplate{navigation symbols}{}
+
+% set background color to light shade of blude
+\setbeamercolor{normal text}{bg=blue!12}
+
+% To create 2 x3 handouts 
+% use the Preview program in Macintosh. You can set up the number of slides/page with the layout options 
+% in the usual fashion.
+% Note that Adobe will not let you save a pdf file to another pdf file using the print -> pdf options - you must use Preview
+
+
+
+\begin{document}
+
+\begin{frame}
+\titlepage
+\end{frame}
+
+\begin{frame}[allowframebreaks]
+\frametitle{Outline}
+\tableofcontents
+\end{frame}
+
+\input{course-notes-intro}
+\input{course-notes-intro-RMark}
+\input{course-notes-sherry-RMark-ex01}
+\input{course-notes-covariates-RMark-1}
+\input{course-notes-sherry-RMark-ex02}
+\input{course-notes-covariates-RMark-2}
+\input{course-notes-sherry-RMark-ex03}
+\input{course-notes-summary-RMark}
+\end{document}

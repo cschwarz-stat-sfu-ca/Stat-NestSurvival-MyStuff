@@ -1,0 +1,432 @@
+
+
+%\begin{frame}
+%\frametitle{Outline}
+%\tableofcontents
+%\end{frame}
+
+\section{Nest and Survey covariates using logexp() models}
+
+\begin{frame}
+\frametitle{Covariates}
+Often the influence of covariates on the DSR is of interest.\\[2mm]
+Covariates can be:
+\begin{itemize}
+\item {\bf Categorical} e.g.\ habitat type
+\item {\bf Continuous}, e.g.\ distance from water
+\end{itemize}
+\vspace*{2mm}
+Covariates can operate at the
+\begin{itemize}
+\item {\bf Nest level} are are fixed for the duration of the nest, e.g.\ distance from water
+\item {\bf Day level} and are common to all nests, e.g.\ linear trend in DSR
+\item {\bf Nest x Day} level where each nest's covariates vary over the days, e.g.\ nest-age, mowing
+\end{itemize}
+The {\bf Nest x Day} covariates are easier to implement with logistic exposure models compared to  \MARK\ and \RMark.
+\end{frame}
+
+
+\begin{frame}
+\frametitle{Covariates}
+Hypotheses about covariates
+\begin{itemize}
+\item Is there evidence of an effect? Look at estimates/se and model selection table
+\item Estimate DSR at levels of covariates
+\end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]
+\frametitle{Covariates}
+
+Nest-level covariates.
+\begin{itemize}
+\item Continuous covariates
+\begin{itemize}
+\item Enter as a numeric columns in the nest data frame.
+\item Specify variable name in formula, e.g. $Survive \sim Distance)$.
+\end{itemize}
+
+\item Categorical covariates
+\begin{itemize}
+\item Enter as an alphanumeric columns in the nest data frame and declare as a factor.
+\item Specify variable name in formula, e.g. $Survive \sim Treatment)$.
+\end{itemize}
+
+\end{itemize}
+
+\end{frame}
+
+
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Nest level categorical covariates - logexp() models}
+Read in the {\bf mallard} dataset.
+
+\begin{lstlisting}
+malldata <- readxl::read_excel("mallard.xlsx", 
+                               sheet="mallard")
+head(malldata)
+malldata <- as.data.frame(malldata) #avoid tibble problems
+
+mallard2 <- expand.nest.data(malldata)
+
+malldata2$Habitat <- factor(malldata2$Habitat) 
+\end{lstlisting}
+Not necessary that categorical variables be declared as factors
+\end{frame}
+
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Nest level categorical covariates -logexp() models}
+Use the categorical variable in the model
+
+\begin{lstlisting}
+mod.hab <-  glm(Survive~Habitat,
+         family=binomial(link=logexp(malldata2$Exposure)),
+         data=malldata2)
+summary(mod.hab)
+\end{lstlisting}
+
+\framebreak
+\begin{verbatim}
+           Estimate Std. Error z value Pr(>|z|)    
+(Intercept)  2.86293    0.09508  30.111   <2e-16 ***
+HabitatP     0.22268    0.12234   1.820   0.0687 .  
+HabitatR     0.21111    0.22719   0.929   0.3528    
+HabitatW     0.09291    0.23509   0.395   0.6927    
+
+ Residual deviance: 1564.0  on 6122  degrees of freedom
+AIC: 1572
+\end{verbatim}
+
+\framebreak
+Compare to \RMark\ output:
+\begin{verbatim}
+> summary(mod.res)
+Output summary for Nest model
+Name : S(~Habitat) 
+
+Npar :  4
+-2lnL:  1563.951
+AICc :  1571.957
+
+Beta
+               estimate        se        lcl       ucl
+S:(Intercept) 2.8629313 0.0992682  2.6683656 3.0574970
+S:HabitatP    0.2226790 0.1273492 -0.0269255 0.4722835
+S:HabitatR    0.2111142 0.2356356 -0.2507317 0.6729600
+S:HabitatW    0.0929137 0.2454492 -0.3881667 0.5739941
+\end{verbatim}
+\end{frame}
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Nest level categorical covariates -logexp() models}
+DO NOT TRUST the output from the summary table as it depends on the (hidden) contrast matrix used to
+set up the indicator variables.\\
+Values can change depending on user's configuration without warning.\\[2mm]
+Two options:
+\begin{itemize}
+\item Make predictions as before for simple models
+\item Use the \package{emmeans} package (with some modification for the custom link function)
+as the results are independent of the (hidden) contrast matrix or reference level used.
+\end{itemize}
+The latter is preferred when need to average levels of other factors (i.e.\ marginal estimates)
+\end{frame}
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Nest level categorical covariates -logexp() models}
+Using the \function{predict()}
+\begin{lstlisting}
+# You can make predictions just as before
+pred.data <- data.frame(Habitat=unique(malldata2$Habitat))
+logit.dsr.pred.hab <- predict(mod.hab, 
+          newdata=pred.data, se.fit=TRUE)  
+
+# put these together in a data frame
+dsr.hab <- cbind(pred.data, 
+          logit.dsr=logit.dsr.pred.hab$fit, 
+          logit.dsr.se=logit.dsr.pred.hab$se.fit)
+dsr.hab$dsr <- expit(dsr.hab$logit.dsr)
+dsr.hab$dsr.se <- dsr.hab$logit.dsr.se* dsr.hab$dsr *
+         (1-dsr.hab$dsr)
+dsr.hab
+\end{lstlisting}
+\framebreak
+This gives
+\begin{verbatim}
+> dsr.hab
+  Habitat logit.dsr logit.dsr.se       dsr      dsr.se
+1       R  3.074044   0.20633908 0.9558093 0.008715326
+2       P  3.085609   0.07698050 0.9562952 0.003217376
+3       N  2.862929   0.09507968 0.9459832 0.004858478
+4       W  2.955842   0.21500819 0.9505389 0.010108552
+\end{verbatim}
+\framebreak
+\RMark\ output
+\begin{verbatim}
+##             estimate        se       lcl       ucl fixed    note
+## S gN a0 t1 0.9459833 0.0050725 0.9351340 0.9551051              
+## S gP a0 t1 0.9562953 0.0033341 0.9492739 0.9623833              
+## S gR a0 t1 0.9558094 0.0090265 0.9343297 0.9704853              
+## S gW a0 t1 0.9505390 0.0105538 0.9252465 0.9675738
+\end{verbatim}
+\end{frame}
+
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Nest level categorical covariates -logexp() models}
+Using the \package{emmeans} package
+\begin{itemize}
+\item Set up the reference grid (the emmeans object)
+\item Get the CLD, or Pairwise differences on logit scale
+\item Get the CLD or pairwise effects on regular scale after regridding for custom link function
+\end{itemize}
+\framebreak
+\begin{lstlisting}
+# extract the logit(DSR) for each habitat using emmeans
+mod.hab.emmo <- emmeans::emmeans(mod.hab, ~Habitat)
+dsr.logit <- CLD(mod.hab.emmo)
+dsr.logit
+
+# Compute the multiple comparison on the ordinary scale
+# We need to update the transformation so we can get answers on the original scale as well
+mod.hab.rg <- update(ref_grid(mod.hab, at=list(exposure=1)),
+           tran = logexp())
+
+mod.hab.emmo2 <- emmeans::emmeans(mod.hab.rg, ~Habitat)
+CLD(mod.hab.emmo2)
+dsr <- CLD(mod.hab.emmo2, type="response") # on DSR scale
+dsr
+\end{lstlisting}
+\begin{verbatim}
+On logit scale:
+ Habitat emmean     SE  df asymp.LCL asymp.UCL .group
+ N         2.86 0.0951 Inf      2.68      3.05  1    
+ W         2.96 0.2150 Inf      2.53      3.38  1    
+ R         3.07 0.2063 Inf      2.67      3.48  1    
+ P         3.09 0.0770 Inf      2.93      3.24  1    
+
+Results are given on the logexp(1) (not the response) scale. 
+Confidence level used: 0.95 
+P value adjustment: tukey method for comparing a family of 4 estimates 
+significance level used: alpha = 0.05 
+\end{verbatim}
+\framebreak
+
+\begin{verbatim}
+> dsr <- CLD(mod.hab.emmo2, type="response") # on DSR scale
+> dsr
+ Habitat  prob      SE  df asymp.LCL asymp.UCL .group
+ N       0.946 0.00486 Inf     0.936     0.955  1    
+ W       0.951 0.01011 Inf     0.927     0.967  1    
+ R       0.956 0.00872 Inf     0.935     0.970  1    
+ P       0.956 0.00322 Inf     0.950     0.962  1    
+\end{verbatim}
+\framebreak
+Compared to \RMark\ output:
+\begin{verbatim}
+##             estimate        se       lcl       ucl fixed    note
+## S gN a0 t1 0.9459833 0.0050725 0.9351340 0.9551051              
+## S gP a0 t1 0.9562953 0.0033341 0.9492739 0.9623833              
+## S gR a0 t1 0.9558094 0.0090265 0.9343297 0.9704853              
+## S gW a0 t1 0.9505390 0.0105538 0.9252465 0.9675738
+\end{verbatim}
+Former ci are wider to account for multiple comparisons.
+\end{frame}
+
+
+\begin{frame}[fragile]
+\frametitle{Nest level categorical covariates}
+These can be extracted and plotted (see code)\\
+\includegraphics[width=0.8\textwidth]{Images/mallard-dsr-habitat-le.png}
+\end{frame}
+
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Nest level categorical covariates}
+``Testing'' for covariate effects (standard null hypothesis testing) is NOT recommended as
+does not provide useful information.\\[2mm]
+Better to get estimates use AIC with a null model to see the weight of evidence, followed
+by model averaging.
+\end{frame}
+
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{}
+Fit a null model and do AIC.
+\begin{lstlisting}
+mod.null <-  glm(Survive~1,
+         family=binomial(link=logexp(malldata2$Exposure)),
+         data=malldata2)
+summary(mod.null)
+
+AICcmodavg::aictab( list(mod.hab, mod.null))
+\end{lstlisting}
+
+\framebreak
+This gives
+\begin{verbatim}
+     K    AICc Delta_AICc AICcWt Cum.Wt      LL
+Mod2 1 1569.12       0.00   0.81   0.81 -783.56
+Mod1 4 1571.96       2.84   0.19   1.00 -781.98
+\end{verbatim}
+
+
+\RMark\ gives:
+\begin{verbatim}
+> collect.models(type="Nest")
+        model npar     AICc DeltaAICc   weight Deviance
+2       S(~1)    1 1569.117  0.000000 0.805384 1567.116
+1 S(~Habitat)    4 1571.957  2.840582 0.194616 1563.951
+\end{verbatim}
+Not much evidence for an impact of habitat on the DSR relative to the null model.
+\end{frame}
+
+
+%-------------------------------------------------------------------------------------------------------------------------------
+%-------------------------------------------------------------------------------------------------------------------------------
+%-------------------------------------------------------------------------------------------------------------------------------
+%-------------------------------------------------------------------------------------------------------------------------------
+% Continuous nest level covariate
+%
+
+
+
+
+
+
+
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Nest level continuous covariates}
+Use the continuous variable in the model directly.\\
+You may wish to standardize covariates that take large values.\\[2mm]
+
+Example, effect of cover (Robel height) on DSR
+\begin{lstlisting}
+mod.rob <- glm(Survive~Robel,
+         family=binomial(link=logexp(malldata2$Exposure)),
+         data=malldata2)summary(mod.rob)
+\end{lstlisting}
+
+\framebreak
+\begin{verbatim}
+            Estimate Std. Error z value Pr(>|z|)    
+(Intercept)  2.90884    0.16827  17.287   <2e-16 ***
+Robel        0.02727    0.04499   0.606    0.544    
+-
+AIC: 1570.8
+\end{verbatim}
+Estimated slope (on logit scale) is .027 (SE .047) and 95\% ci for slope includes zero.\\
+
+\framebreak
+\RMark\ output:
+\begin{verbatim}
+> summary(mod.rob)
+Output summary for Nest model
+Name : S(~Robel) 
+
+Npar :  2
+-2lnL:  1566.773
+AICc :  1570.775
+
+Beta
+               estimate        se        lcl       ucl
+S:(Intercept) 2.9088384 0.1744305  2.5669545 3.2507222
+S:Robel       0.0272703 0.0466152 -0.0640954 0.1186361
+\end{verbatim}
+\end{frame}
+
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Nest level continuous covariates}
+We can get predictions of DSR at different Robel heights in the usual way.
+
+\begin{lstlisting}
+pred.data <- data.frame(Robel=seq(min(malldata2$Robel), 
+         max(malldata2$Robel), length.out=50))
+logit.dsr.pred.rob <- predict(mod.rob, newdata=pred.data, 
+          se.fit=TRUE)  
+
+# put these together in a data frame
+dsr.rob <- cbind(pred.data, 
+          logit.dsr=logit.dsr.pred.rob$fit, 
+          logit.dsr.se=logit.dsr.pred.rob$se.fit)
+dsr.rob$dsr <- expit(dsr.rob$logit.dsr)
+dsr.rob$dsr.se <- dsr.rob$logit.dsr.se* dsr.rob$dsr *
+          (1-dsr.rob$dsr)
+dsr.rob
+\end{lstlisting}
+
+\framebreak
+This gives
+\begin{verbatim}
+       Robel logit.dsr logit.dsr.se       dsr      dsr.se
+1  0.6250000  2.925881   0.14202616 0.9491111 0.006859751
+2  0.8010204  2.930681   0.13477235 0.9493425 0.006481385
+3  0.9770408  2.935482   0.12759770 0.9495728 0.006109926
+4  1.1530612  2.940282   0.12051636 0.9498022 0.005745981
+5  1.3290816  2.945082   0.11354576 0.9500305 0.005390305
+6  1.5051020  2.949882   0.10670764 0.9502579 0.005043838
+\end{verbatim}
+\framebreak
+\RMark\ gives:
+\begin{verbatim}
+ Robel index  estimate          se       lcl       ucl fixed
+0.6250000     1 0.9491111 0.007112088 0.9332221 0.9613761      
+0.8010204     1 0.9493425 0.006720197 0.9344286 0.9610059      
+0.9770408     1 0.9495729 0.006335469 0.9356051 0.9606383      
+1.1530612     1 0.9498022 0.005958547 0.9367506 0.9602748      
+1.3290816     1 0.9500306 0.005590208 0.9378640 0.9599167      
+1.5051020     1 0.9502580 0.005231429 0.9389436 0.9595660
+\end{verbatim}
+\end{frame}
+
+
+\begin{frame}[fragile]
+\frametitle{Nest level continuous covariates}
+These can be extracted and plotted (see code)\\
+\includegraphics[width=0.8\textwidth]{Images/mallard-dsr-robel-le.png}
+\end{frame}
+
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Nest level continuous covariates}
+``Testing'' for covariate effects (standard null hypothesis testing) is NOT recommended as
+does not provide useful information.\\[2mm]
+Better to get estimates use AIC with a null model to see the weight of evidence, followed
+by model averaging.
+\end{frame}
+
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Nest level continuous covariates}
+Fit a null model and do AIC in the usual way.
+
+\begin{verbatim}
+     K    AICc Delta_AICc AICcWt Cum.Wt      LL
+Mod2 1 1569.12       0.00    0.7    0.7 -783.56
+Mod1 2 1570.77       1.66    0.3    1.0 -783.39
+\end{verbatim}
+
+\RMark\ gives
+\begin{verbatim}
+ collect.models(type="Nest")
+      model npar     AICc DeltaAICc    weight Deviance
+1     S(~1)    1 1569.117  0.000000 0.6961759 1567.116
+2 S(~Robel)    2 1570.775  1.658307 0.3038241 1566.773
+\end{verbatim}
+Not much evidence for an impact of Robel height on the DSR relative to the null model.
+\end{frame}
+
+
+\begin{frame}[fragile]
+\frametitle{Sampling occasion covariates}
+These covariates apply to the sample occasions for all nests.\\[2mm]
+Add these to the data frame in the usual way for each nest and proceed similarly.
+\end{frame}
+
+
+
+
+

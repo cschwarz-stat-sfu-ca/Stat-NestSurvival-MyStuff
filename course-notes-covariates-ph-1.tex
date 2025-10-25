@@ -1,0 +1,407 @@
+
+
+%\begin{frame}
+%\frametitle{Outline}
+%\tableofcontents
+%\end{frame}
+
+\section{Nest and Survey covariates using Cox PH models}
+
+\begin{frame}
+\frametitle{Covariates}
+Often the influence of covariates on the DSR is of interest.\\[2mm]
+Covariates can be:
+\begin{itemize}
+\item {\bf Categorical} e.g.,\ habitat type
+\item {\bf Continuous}, e.g.,\ distance from water
+\end{itemize}
+\vspace*{2mm}
+Covariates can operate at the
+\begin{itemize}
+\item {\bf Nest level} are are fixed for the duration of the nest, e.g.,\ distance from water
+\item {\bf Day level} and are common to all nests, e.g.,\ linear trend in DSR
+\item {\bf Nest x Day} level where each nest's covariates vary over the days, e.g.,\ nest-age, mowing
+\end{itemize}
+The {\bf Nest x Day} covariates are easier to implement with Cox PH models compared to  \MARK\ and \RMark.
+\end{frame}
+
+
+\begin{frame}
+\frametitle{Covariates}
+Hypotheses about covariates
+\begin{itemize}
+\item Is there evidence of an effect? Look at estimates/se and model selection table
+\item Not clear how to estimate DSR in Cox PH models, i.e.\ average DSR, DSR at certain points in time not sensible since hazard is 0 when no failure occur.
+\end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]
+\frametitle{Covariates}
+
+Nest-level covariates.
+\begin{itemize}
+\item Continuous covariates
+\begin{itemize}
+\item Enter as a numeric columns in the nest data frame.
+\item Specify variable name in formula, e.g., $Surv \sim Distance$.
+\end{itemize}
+
+\item Categorical covariates
+\begin{itemize}
+\item Enter as an alphanumeric columns in the nest data frame and declare as a factor.
+\item Specify variable name in formula, e.g., $Surv \sim Treatment$.
+\end{itemize}
+
+\end{itemize}
+
+\end{frame}
+
+
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Nest level categorical covariates - Cox PH models}
+Read in the {\bf mallard} dataset.
+
+\begin{lstlisting}
+malldata <- readxl::read_excel("mallard.xlsx", 
+                               sheet="mallard")
+head(malldata)
+malldata <- as.data.frame(malldata) #avoid tibble problems
+
+mallard3 <- expand.nest.data.ph(malldata)
+
+malldata3$Habitat <- factor(malldata3$Habitat) 
+\end{lstlisting}
+Not necessary that categorical variables be declared as factors
+\end{frame}
+
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Nest level categorical covariates - Cox PH models}
+Look at the data format for the Cox PH models
+\begin{verbatim}
+    First    Last    Last
+    Found Present Checked Fate Start End Fail     Surv
+1      73      89      89    0    73  74    0 (73,74+]
+2      73      89      89    0    74  75    0 (74,75+]
+...
+15     73      89      89    0    87  88    0 (87,88+]
+16     73      89      89    0    88  89    0 (88,89+]
+   
+17     63      90      90    0    63  64    0 (63,64+]
+18     63      90      90    0    64  65    0 (64,65+]
+...
+43     63     90      90    0    89  90    0 (89,90+]
+
+44     70     70      76    1    70  76    1  (70,76]
+
+45     63      81      85    1    63  64    0 (63,64+]
+46     63      81      85    1    64  65    0 (64,65+]
+...
+62     63      81      85    1    80  81    0 (80,81+]
+63     63      81      85    1    81  85    1  (81,85]
+\end{verbatim}
+Notice how each day when nest is alive is separated in to individual record.\\
+The {\it Surv} variable is a special variable created that indicates if the
+data are censored or a failure occured.
+\end{frame}
+
+
+
+
+
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Nest level categorical covariates - Cox PH models}
+Use the categorical variable in the model
+
+\begin{lstlisting}
+mod.hab.ph <-  coxph(Surv~Habitat, data=malldata3)
+summary(mod.hab.ph)
+\end{lstlisting}
+
+\framebreak
+\begin{verbatim}
+             coef exp(coef) se(coef)      z Pr(>|z|)
+HabitatP -0.1996    0.8190   0.1249 -1.598    0.110
+HabitatR -0.2059    0.8139   0.2300 -0.895    0.371
+HabitatW -0.0697    0.9327   0.2403 -0.290    0.772
+
+         exp(coef) exp(-coef) lower .95 upper .95
+HabitatP    0.8190      1.221    0.6412     1.046
+HabitatR    0.8139      1.229    0.5185     1.278
+HabitatW    0.9327      1.072    0.5824     1.494
+
+Concordance= 0.518  (se = 0.014 )
+Likelihood ratio test= 2.73  on 3 df,   p=0.4
+Wald test            = 2.78  on 3 df,   p=0.4
+Score (logrank) test = 2.79  on 3 df,   p=0.4
+\end{verbatim}
+Each value of habitat is compared to the baseline habitat so it makes it
+difficult to interpret. Refer to the CLD output.
+\end{frame}
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Nest level categorical covariates -logexp() models}
+DO NOT TRUST the output from the summary table as it depends on the (hidden) contrast matrix used to
+set up the indicator variables.\\
+Values can change depending on user's configuration without warning.\\[2mm]
+
+\begin{itemize}
+\item Use the \package{emmeans} package (with some modification for the custom link function)
+as the results are independent of the (hidden) contrast matrix or reference level used.
+\end{itemize}
+This is preferred when need to average levels of other factors (i.e.\ marginal estimates)
+\end{frame}
+
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Nest level categorical covariates - Cox PH models}
+Using the \package{emmeans} package
+\begin{itemize}
+\item Set up the reference grid (the emmeans object)
+\item Get the Pairwise differences on log-hazard scale
+\item Get the pairwise  hazard ratios 
+\end{itemize}
+\framebreak
+\begin{lstlisting}
+mod.hab.ph.emmo <- emmeans::emmeans(mod.hab.ph, ~Habitat)
+summary(pairs(mod.hab.ph.emmo), infer=TRUE)
+summary(pairs(mod.hab.ph.emmo, type="response"), infer=TRUE)
+\end{lstlisting}
+\begin{verbatim}
+> summary(pairs(mod.hab.ph.emmo), infer=TRUE)
+ contrast estimate    SE df asymp.LCL asymp.UCL z.ratio p.value
+ N - P     0.19964 0.125 NA    -0.121     0.521  1.598  0.3795 
+ N - R     0.20588 0.230 NA    -0.385     0.797  0.895  0.8075 
+ N - W     0.06970 0.240 NA    -0.548     0.687  0.290  0.9915 
+ P - R     0.00624 0.224 NA    -0.568     0.581  0.028  1.0000 
+ P - W    -0.12993 0.234 NA    -0.731     0.471 -0.556  0.9450 
+ R - W    -0.13618 0.304 NA    -0.917     0.645 -0.448  0.9700 
+
+Results are given on the log (not the response) scale. 
+Confidence level used: 0.95 ...
+
+> summary(pairs(mod.hab.ph.emmo, type="response"), infer=TRUE)
+ contrast ratio    SE df asymp.LCL asymp.UCL z.ratio p.value
+ N / P    1.221 0.153 NA     0.886      1.68  1.598  0.3795 
+ N / R    1.229 0.283 NA     0.680      2.22  0.895  0.8075 
+ N / W    1.072 0.258 NA     0.578      1.99  0.290  0.9915 
+ P / R    1.006 0.225 NA     0.567      1.79  0.028  1.0000 
+ P / W    0.878 0.205 NA     0.482      1.60 -0.556  0.9450 
+ R / W    0.873 0.265 NA     0.400      1.91 -0.448  0.9700 
+
+Confidence level used: 0.95 
+Conf-level adjustment: tukey method for comparing a family of 4 estimates 
+Intervals are back-transformed from the log scale 
+P value adjustment: tukey method for comparing a family of 4 estimates 
+Tests are performed on the log scale 
+\end{verbatim}
+These are the difference in $\log(hazard)$ and hazard ratios respectively.
+\end{frame}
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Nest level categorical covariates - Cox PH models}
+Get the baseline hazard and plot
+\begin{lstlisting}
+cumhaz <- basehaz(mod.hab.ph)
+# estimate change in cumulative hazard and plot
+cumhaz$deltaHaz <- c(NA,diff(cumhaz$hazard))
+basehaz.plot <- ggplot(data=cumhaz, aes(x=time, y=deltaHaz))+
+  ggtitle("Estimated baseline hazard function over time")+
+  geom_point()+
+  geom_smooth(se=FALSE)
+basehaz.plot
+\end{lstlisting}
+\end{frame}
+
+
+\begin{frame}[fragile]
+\frametitle{Nest level categorical covariates - Cox PH models}
+\includegraphics[width=0.8\textwidth]{Images/mallard-ph-basehazard.png}\\
+Appears to be general increase in hazard over time.\\
+Dips at start/end are artefacts of the data.
+\end{frame}
+
+
+\begin{frame}[fragile,allowframebreaks]
+\frametitle{Nest level categorical covariates - Cox PH models}
+Testing for assumption of proportional hazards.
+\begin{lstlisting}
+cox.zph(mod.hab.ph)
+ggcoxzph(cox.zph(mod.hab.ph))
+\end{lstlisting}
+
+\framebreak
+\begin{verbatim}
+> cox.zph(mod.hab.ph)
+              rho   chisq      p
+HabitatP -0.09736 3.05475 0.0805
+HabitatR  0.00341 0.00368 0.9516
+HabitatW -0.08343 2.19603 0.1384
+GLOBAL         NA 4.56614 0.2065
+\end{verbatim}
+No evidence of lack of fit.
+
+\framebreak
+\includegraphics[width=0.8\textwidth]{Images/mallard-ph-hab-testprop.png}\\
+Look for flatness of curves.\\
+Curves appear to be relatively flat.
+\end{frame}
+
+
+
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Nest level categorical covariates - Cox PH models}
+``Testing'' for covariate effects (standard null hypothesis testing) is NOT recommended as
+does not provide useful information.\\[2mm]
+Better to get estimates use AIC with a null model to see the weight of evidence, followed
+by model averaging.
+\end{frame}
+
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Nest level categorical covariates - Cox PH models}
+ a null model and do AIC.
+\begin{lstlisting}
+mod.null.ph <- coxph(Surv~1, data=malldata3)
+
+AICcmodavg::aictab( list(mod.hab.ph, mod.null.ph))
+\end{lstlisting}
+
+\framebreak
+\begin{verbatim}
+     K    AICc Delta_AICc AICcWt Cum.Wt       LL
+Mod2 0 2962.64       0.00   0.84   0.84 -1481.32
+Mod1 3 2965.91       3.27   0.16   1.00 -1479.95
+\end{verbatim}
+Rather odd a model with 0 parameters (!)\\
+Not much evidence for an impact of habitat on the DSR relative to the null model.\\
+
+While model averaging is possible, it is not clear if these model averaged estimates are useful?
+
+\framebreak
+logexp() model gives
+\begin{verbatim}
+     K    AICc Delta_AICc AICcWt Cum.Wt      LL
+Mod2 1 1569.12       0.00   0.81   0.81 -783.56
+Mod1 4 1571.96       2.84   0.19   1.00 -781.98
+\end{verbatim}
+\end{frame}
+
+
+%-------------------------------------------------------------------------------------------------------------------------------
+%-------------------------------------------------------------------------------------------------------------------------------
+%-------------------------------------------------------------------------------------------------------------------------------
+%-------------------------------------------------------------------------------------------------------------------------------
+% Continuous nest level covariate
+%
+
+
+
+
+
+
+
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Nest level continuous covariates}
+Use the continuous variable in the model directly.\\
+You may wish to standardize covariates that take large values.\\[2mm]
+
+Example, effect of cover (Robel height) on hazard
+\begin{lstlisting}
+mod.rob.ph <-  coxph(Surv~Robel,data=malldata3)
+summary(mod.rob.ph)
+\end{lstlisting}
+
+\framebreak
+\begin{verbatim}
+          coef exp(coef) se(coef)      z Pr(>|z|)
+Robel -0.03877   0.96197  0.04888 -0.793    0.428
+
+      exp(coef) exp(-coef) lower .95 upper .95
+Robel     0.962       1.04    0.8741     1.059
+
+Concordance= 0.512  (se = 0.014 )
+Likelihood ratio test= 0.63  on 1 df,   p=0.4
+Wald test            = 0.63  on 1 df,   p=0.4
+Score (logrank) test = 0.63  on 1 df,   p=0.4
+\end{verbatim}
+Estimated slope (on difference in log hazard) of failure is -0.0387 (SE .048) and 95\% ci for slope includes zero.\\
+So a decrease hazard of failure with increase in Robel height.
+\end{frame}
+
+\begin{frame}[fragile]
+\frametitle{Nest level continuous covariates - Cox PH models}
+Baseline hazard will be same as for habitat model\\
+\includegraphics[width=0.8\textwidth]{Images/mallard-ph-basehazard.png}\\
+Appears to be general increase in hazard over time.\\
+Dips at start/end are artefacts of the data.
+\end{frame}
+
+
+
+\begin{frame}[fragile,allowframebreaks]
+\frametitle{Nest level continuous covariates - Cox PH models}
+Testing for assumption of proportional hazards.
+\begin{lstlisting}
+cox.zph(mod.rob.ph)
+ggcoxzph(cox.zph(mod.rob.ph))
+\end{lstlisting}
+
+\framebreak
+\begin{verbatim}
+> cox.zph(mod.rob.ph)
+          rho chisq     p
+Robel -0.0829  2.02 0.155
+\end{verbatim}
+No evidence of lack of fit.
+
+\framebreak
+\includegraphics[width=0.8\textwidth]{Images/mallard-ph-rob-testprop.png}\\
+Look for flatness of curves.\\
+Curves appear to be relatively flat.
+\end{frame}
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Nest level continuous covariates - Cox PH model}
+``Testing'' for covariate effects (standard null hypothesis testing) is NOT recommended as
+does not provide useful information.\\[2mm]
+Better to get estimates use AIC with a null model to see the weight of evidence, followed
+by model averaging.
+\end{frame}
+
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Nest level continuous covariates - Cox PH model}
+Fit a null model and do AIC in the usual way.
+
+\begin{verbatim}
+     K    AICc Delta_AICc AICcWt Cum.Wt       LL
+Mod2 0 2962.64       0.00   0.66   0.66 -1481.32
+Mod1 1 2964.01       1.37   0.34   1.00 -1481.00
+\end{verbatim}
+
+logexp() model gives
+\begin{verbatim}
+ collect.models(type="Nest")
+      model npar     AICc DeltaAICc    weight Deviance
+1     S(~1)    1 1569.117  0.000000 0.6961759 1567.116
+2 S(~Robel)    2 1570.775  1.658307 0.3038241 1566.773
+\end{verbatim}
+Not much evidence for an impact of Robel height on the DSR relative to the null model.
+\end{frame}
+
+
+\begin{frame}[fragile]
+\frametitle{Sampling occasion covariates - Cox PH model}
+These covariates apply to the sample occasions for all nests.\\[2mm]
+Add these to the data frame in the usual way for each nest and proceed similarly.
+\end{frame}
+
+
+
+
+

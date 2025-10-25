@@ -1,0 +1,76 @@
+
+
+%\begin{frame}
+%\frametitle{Outline}
+%\tableofcontents
+%\end{frame}
+
+\section{Nest Age covariates using Cox PH models}
+\begin{frame}[fragile]
+\frametitle{Nest x Time covariates - Cox PH models}
+These covariates vary by nest for each day of the study. These are unlikely to be
+used in nest studies except for {\bf Nest Age}.\\[2mm]
+Much simpler in the Cox PH models because you have a record 
+for each day in the study for each nest (after expansion).\\[2mm]
+Some approximation is done for last interval where failure of a nest occurs but
+the time of the failure is unknown. The midpoint of the interval is used for the
+time of the study and nest age.\\[2mm]
+
+CAUTION:: Nest Age and Time are highly correlated so unless you have high contrast,
+you will be unable to distinguish between the two effects.
+You may wish to replace Time by NestAge in the {\it Surv} variable.
+
+
+\end{frame}
+
+
+
+\begin{frame}[fragile]
+\frametitle{Age effects - Cox PH models}
+
+The variable {\bf AgeDay1} for the age of the nest on the first day of the season.
+The variable {\bf AgeDay1} in the datafile.is then used to generate a variable {\bf NestAge}  for every day for every nest
+when the data is expanded.
+in the modelling.
+\end{frame}
+
+
+\begin{frame}[fragile]
+\frametitle{Including age effects - Cox PH models}
+
+Open the \textit{killdeer.xlsx} workbook.\\
+Open the \textit{killdeer-age.R} script.\\[2mm]
+
+We read in the raw data and expand the data \\
+{\bf Notice the fieldnames MUST match exactly as given.} but the order of columns can differ. The {\it id} column is optional.
+\begin{lstlisting}
+killdata <- readxl::read_excel("Killdeer.xlsx", 
+                               sheet="killdeer-age")
+head(killdata)
+
+killdata2 <- expand.nest.data.ph(killdata)
+\end{lstlisting}
+Note that age assigned to midpoint of last interval.
+\end{frame}
+
+
+
+
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Including age effects - Cox PH models}
+
+ Fit a model with nest age as an additional covariate
+ \begin{lstlisting}
+mod.age <-  coxph(Surv~NestAge, data=killdata2)
+summary(mod.age)
+\end{lstlisting}
+
+\framebreak
+This gives the output
+\begin{verbatim}
+           coef exp(coef) se(coef)      z Pr(>|z|)  NestAge -0.3359    0.7147   0.1728 -1.944   0.0519 .-        exp(coef) exp(-coef) lower .95 upper .95NestAge    0.7147      1.399    0.5094     1.003Concordance= 0.815  (se = 0.084 )Likelihood ratio test= 6.95  on 1 df,   p=0.008Wald test            = 3.78  on 1 df,   p=0.05Score (logrank) test = 5.53  on 1 df,   p=0.02
+\end{verbatim}
+Data set is likely too small to use Nest Age as useful covariate.
+\end{frame}
+

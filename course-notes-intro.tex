@@ -1,0 +1,265 @@
+
+
+%\begin{frame}
+%\frametitle{Outline}
+%\tableofcontents
+%\end{frame}
+\section{Introduction}
+
+\begin{frame}
+\frametitle{Study Protocol}
+
+\begin{center}
+\includegraphics[height = 0.80 \textheight]{Images/Klett-1986}
+\end{center}
+
+\end{frame}
+
+\begin{frame}[fragile]
+\frametitle{Study Protocol}
+\begin{itemize}
+\item Find and mark nest locations
+\item Determine state of incubation (days since laid)
+\item Revisit nests (e.g.\ 4 day intervals) until either
+\begin{itemize}
+\item Nest failure (e.g.\ destroyed or predated or abandoned, etc.)
+\item Nest success (e.g.\ at least one egg hatched)
+\end{itemize}
+\end{itemize}
+Interest lies in 
+$$P = P(nest~success)$$
+
+\end{frame}
+
+
+\begin{frame}[fragile]
+\frametitle{Bias in Apparent Nest Success}
+Apparent nest success is
+$$\widehat{P}^* = \frac{n_s}{n_s+n_f }$$
+where
+\begin{itemize}
+\item $n_s$ = observed number of success nests
+\item $n_f$ = observed number of failed nests
+\end{itemize}
+This estimator is biased because not all nests have same probability of detection, i.e.\
+you will miss nests that have already failed prior to your survey.
+\end{frame}
+
+\begin{frame}[fragile]
+\frametitle{Bias in Apparent Nest Success}
+Simulated nest data with DSR=0.96 and hatch date = 35 days.
+
+\includegraphics[height = 0.80 \textheight]{Images/bias-ans-sim-fate.png}
+\end{frame}
+
+
+\begin{frame}[fragile]
+\frametitle{Bias in Apparent Nest Success}
+Simulated nest data with DSR=0.96 and hatch date = 35 days.\\
+Apparent Nest Success computed when survey starts at various times until hatch date.
+
+\includegraphics[height = 0.80 \textheight]{Images/bias-ans-bias.png}
+\end{frame}
+
+
+%-----------------------------------------------------------------------------------------------------------------------------------
+\begin{frame}[fragile]
+\frametitle{Mayfield Method}
+Mayfield(1961,1975) method adjust for unequal exposure to risks of failure:
+\begin{itemize}
+\item Estimate total exposure time of observed nests
+\begin{itemize}
+\item Use number of days between visits if nest does not fail in interval
+\item Use 1/2 of number of days between visits if nest fails in interval
+\end{itemize}
+\item $\widehat{DSR} = 1- \frac{Nests~failed}{Total~Exposure~Days}$
+\item $\widehat{p} = \widehat{DSR}^{Time~to~Hatch}$
+\end{itemize}
+An \textit{ad hoc} method that assumes equal DSR and random failure.
+\end{frame}
+
+
+\begin{frame}[fragile]
+\frametitle{Example of Mayfield Method}
+Consider the following study (see GIM)
+
+Number of nests that survive to a given age:
+\includegraphics[width = 0.80 \textwidth]{Images/mayfield-gim.png}
+
+\begin{itemize}
+\item Number of nests that failed $= (10-3)+(10-4)+(10-8)=15$
+\item Exposure for nests in first row that survived= $7 \time 7 + 6 \times 7 + 5 \times 7 + 3 \times 3 + 3 \time 3=168 $ days.
+\item Exposure for nests in first row that fail = $3 \times 3.5 + 1 \times 3.5 + 1 \times 3.5 + 2 \times 3.5 + 0 \times 3.5 =  24.5 $ days
+\item Total exposure = $409.5$ exposure days.
+\item $\widehat{DSR} = 1- \frac{15}{409.5} = .9633$
+\item $\widehat{P} = .9633^{35}= 0.27$
+\end{itemize}
+How do you estimate uncertainty? How do you relax assumption of equal DSR and random failure times?
+
+\end{frame}
+
+
+\begin{frame}[fragile]
+\frametitle{Moving Beyond Mayfield}
+Moving beyond Mayfield
+\begin{itemize}
+\item Place into statistical framework
+\begin{itemize}
+\item Model for process + maximum likelihood
+\item Allow for covariates and other factors
+\item AIC for model ranking; selection; prediction
+\end{itemize}
+
+\item Software implementations
+\begin{itemize}
+\item \MARK\ via \RMark; logistic-exposure models in \R
+\end{itemize}
+
+\end{itemize}
+
+\end{frame}
+
+%-----------------------------------------------------------------------------------------------------------------------------------
+\section{Statistical framework}
+
+\begin{frame}[fragile]
+\frametitle{Statistical framework}
+
+Basic statistical parameters
+\begin{itemize}
+\item $DSR_i = S_i = p(nest~survives~day_i)$
+\end{itemize}
+Focus is on the DSR rather than the P(nest survival).
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Statistical framework}
+ 
+Important terms:
+\begin{itemize}
+\item {\bf Population}: Complete set of nests for which inference is wanted
+\item {\bf Sample}: Nest actually measured
+\item {\bf Parameter}: Set of $DSR_{d}$ on day $d$ over entire population  - always unknown
+\item {\bf Estimate}: Values obtained from the sample data ($\widehat{DSR}_{d}$).
+\end{itemize}
+
+The RRR's of statistics:
+\begin{itemize}
+\item {\bf Randomization}: Makes a sample representative.
+\item {\bf Replication}: Control precision (the SE)
+\item {\bf Stratification}: Account for one form of heterogeneity in population.
+\end{itemize}
+\end{frame}
+
+
+%-----------------------------------------------
+\begin{frame}
+\frametitle{Statistical framework}
+ 
+Every SAMPLE will give a DIFFERENT estimate of DSR! 
+\\[3mm]
+A measure of how much the estimate could vary if a new sample is taken is 
+the STANDARD ERROR (SE).
+\\[3mm]
+A usual convention is to report a 95\% CONFIDENCE INTERVAL which is a plausible 
+range for the POPULATION parameter given the collected data. A c.i. does NOT make statement about
+individual values (i.e. the survival of a particular nest).
+
+\end{frame}
+
+
+
+
+%-----------------------------------------------
+\begin{frame}
+\frametitle{Statistical framework}
+ LIKELIHOOD connects the data (nest monitoring data) with the parameters of the model ($DSR$). 
+Need to construct a probability expression for each observed nest in the sample.\\[2mm]
+
+(Summary) date for each nest
+\begin{itemize}
+\item Time the nest was first encountered
+\item Last date when the nest was known to be alive,
+\item Last date when the nest was checked,
+\item Fate of nest on last date the nest was checked 
+\end{itemize}
+For example, here is some data:
+\begin{tabular}{lrrrr}
+id & FirstFound & LastPresent & LastChecked & Fate \\
+/*A*/ & 1 & 9 & 9 & 0 \\
+/*B*/ & 5 & 5 & 9 & 1 \\
+/*C*/ & 5 & 40 & 40 & 0 \\
+...
+\end{tabular}
+
+Notice that $Fate=1$ is a nest failure.
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Statistical framework}
+Two cases;
+\begin{itemize}
+\item Nest not failed on last date when nest checked.\\
+$L_i = S_{FirstFound}S_{FirstFound+1}....S_{LastChecked-1}$
+
+\item Nest failed on last date when nest checked.\\
+$L_i = S_{FirstFound}S_{FirstFound+1}....S_{LastAlive-1} \times (1-S_{LastAlive}S_{LastAlive+1}...S_{LastChecked-1})$
+\end{itemize}
+
+\end{frame}
+
+\input{course-notes-effective-sample-size}
+
+\begin{frame}
+\frametitle{Statistical framework}
+Overall likelihood is 
+$$L=L_1 \times L_2 \times L_3 \times \ldots L_n$$
+
+\vspace{3mm}
+Find the values of the parameter (the MLEs) that MAXIMIZE the overall probability of the data.
+In simple cases this can be done by hand, but usually is done numerically.
+
+\vspace{3mm}
+The SE can also be obtained from derivatives of the (log)-likelihood function 
+
+\end{frame}
+
+
+\begin{frame}
+\frametitle{Statistical framework}
+ 
+Properties of MLEs
+\begin{itemize}
+\item Extracts ALL of the information from the data
+\item Give the smallest possible SE
+\item Are unbiased (in large samples)
+\item Enable CI to be constructed as $Estimate \pm 2 SE$.
+\end{itemize}
+
+However, in small samples, MLEs are not guaranteed to be optimal.
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Statistical framework}
+ 
+Software to fit model
+\begin{itemize}
+\item \MARK\
+\item \MARK\ via \RMark
+\item Logistic exposure models in \R
+\end{itemize}
+Both will give same answers.\\
+Tradeoff between flexibility and ease of use.
+\end{frame}
+
+
+
+
+
+
+
+
+

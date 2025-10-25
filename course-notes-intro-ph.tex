@@ -1,0 +1,102 @@
+
+
+%\begin{frame}
+%\frametitle{Outline}
+%\tableofcontents
+%\end{frame}
+
+\section{Proportional hazard models}
+
+\begin{frame}
+\frametitle{Proportional hazard models in \R}
+Proportional hazard models
+\begin{itemize}
+\item Specialized type of survival analysis commonly used in medical trials
+\item Relaxes an assumption about the DSR over time
+\item Most useful for determining RELATIVE effects of covariates on DSR rather than estimating the DSR
+\item Need to load a function and preprocess the data.
+\item Need to have a deep understanding of \R\ to use effectively.
+\item Relatively easy to add random effects. 
+\end{itemize}
+Nur et al (2004) have an introduction to the use of survival models in nest survival studies.
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Proportional hazard models in \R}
+What is the {\bf hazard}??
+$$h(t)=\text{instantaneous risk of failure at T conditional on survival to that time}$$
+$$h(t) = \lim_{\Delta t \to 0} \frac{P(fail~in~T \rightarrow T+\Delta t)}{\Delta t}$$
+
+\vspace{2mm}
+For example, for a constant DSR over time, then $h(t) \approx log(-DSR)$
+
+\vspace{2mm}
+Common to model $\log h(t)$ to keep hazard from going below 0. 
+\end{frame}
+
+\begin{frame}
+\frametitle{Proportional hazard models in \R}
+What is meant by proportional hazard? 
+
+\includegraphics[height=0.5 \textheight]{Images/hazard1.png}\\
+This is the key assumption made when fitting nest survival models with covariates.
+\end{frame}
+
+\begin{frame}
+\frametitle{Proportional hazard models in \R}
+What is meant by proportional hazard? 
+
+\includegraphics[height=0.5 \textheight]{Images/hazard2.png}\\
+You could fit a time trend to capture variation in hazard over time?
+\end{frame}
+
+\begin{frame}
+\frametitle{Proportional hazard models in \R}
+What is meant by proportional hazard? 
+
+\includegraphics[height=0.5 \textheight]{Images/hazard3.png}\\
+Cox proportional hazard makes no assumption about underlying hazard but only assumes that
+hazards are proportional (on log-scale).
+\end{frame}
+
+
+\begin{frame}
+\frametitle{Proportional hazard models in \R}
+What is meant by proportional hazard? 
+
+\includegraphics[height=0.5 \textheight]{Images/hazard2.png}\\
+You could fit a time trend to capture variation in hazard over time?
+\end{frame}
+
+\begin{frame}
+\frametitle{Proportional hazard models in \R}
+More formally, let $log h(t)$
+be the arbitrary baseline hazard function.
+
+Then
+$$log h_{covariate}(t) = log h(t) + \beta \times covariate$$
+
+The $\beta$ is the $\log(hazard~ratio)$ due to the covariate.
+\begin{itemize}
+\item Fit using method of partial likelihood (Cox, 1972).
+\item Not as fully efficient compared to model where you model the baseline hazard function, but loss of efficiency is rather small.
+\item Usual AIC methods for model selection.
+\item Possible to estimate the baseline hazard (and DSR, and nest survival) but not focus of the study.
+\item Need to expand the nest data in similar fashion as before.
+\item Use \function{coxph()} in \package{survival} package.
+\end{itemize}
+
+\end{frame}
+
+
+
+
+
+
+
+
+
+
+
+

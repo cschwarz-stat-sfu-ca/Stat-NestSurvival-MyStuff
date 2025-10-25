@@ -1,0 +1,2 @@
+- sample size/power analysis
+- designed experiments with multiple sizes of experimental units using logistic exposure model; sandbar example with randomization of cages; randomization of sandbars; pseudo-replication.

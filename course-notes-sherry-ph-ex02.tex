@@ -1,0 +1,43 @@
+
+
+%\begin{frame}
+%\frametitle{Outline}
+%\tableofcontents
+%\end{frame}
+
+
+\begin{frame}
+\frametitle{Exercise - Sherry - 2 - Cox PH models}
+\includegraphics[width=\textwidth]{Images/sherry-title.png}
+
+\end{frame}
+
+
+\begin{frame}[fragile, allowframebreaks]
+\frametitle{Exercise - Sherry - 2 - Cox PH models}
+
+
+\begin{enumerate}
+\item Refer to Table 1a.\\
+\begin{itemize}
+\item Create a similarTable 1a.
+\item Examine hazard ratio for Baffle Status for top ranked model.
+\end{itemize}
+\end{enumerate}
+\framebreak
+Results from Cox PH model
+\begin{verbatim}
+Model selection based on AICc:                           K    AICc Delta_AICc AICcWt Cum.Wt      LL~DBH+YearF+BaffleStatus.3 11 1566.57       0.00      1      1 -772.26~DBH+YearF.2              10 1581.10      14.54      0      1 -780.53~DBH.1                     1 1602.46      35.89      0      1 -800.23
+\end{verbatim}
+
+\framebreak
+\begin{verbatim}
+> summary(pairs(fit.emmo, type="response"), infer=TRUE) contrast ratio    SE df asymp.LCL asymp.UCL z.ratio p.value N / Y      2.5 0.623 NA      1.53      4.07 3.670   0.0002 Results are averaged over the levels of: YearF Confidence level used: 0.95 Intervals are back-transformed from the log scale Tests are performed on the log scale 
+\end{verbatim}
+Baffle status (N) has a higher hazard of failure than baffled trees.
+\end{frame}
+
+
+
+
+
