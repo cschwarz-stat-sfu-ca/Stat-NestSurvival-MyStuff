@@ -1,0 +1,70 @@
+# Workshop on Nest Survival
+
+# This is stored in TWO GitHub repositories
+
+# MyStuff directory are my tex files etc that you modify to create notes
+# This is stored in the GitHub  Stat-NestSurvival repository
+# When you run the code below, it generates the notes and puts them in the CourseNotes
+# directory.
+
+# CourseNotes directory is the website for the course.
+# This is stored in the GitHub PAGES Stat-NestSurvival repository
+# This also includes all the Rcode and output (HTML) and other files for examples
+# This should be pushed in its entirety to the repository because it makes no sense
+# to track changes to HTML, PDF, and other pages
+
+
+
+# This will generate all of the note files
+
+
+cd MyStuff
+
+
+pdflatex Part01-RMark.tex
+pdflatex Part01-RMark.tex
+pdflatex Part01-RMark.tex
+pdflatex Part01-RMark.tex
+pdflatex Part01-RMark.tex
+
+
+pdflatex Part02-logexposure.tex
+pdflatex Part02-logexposure.tex
+pdflatex Part02-logexposure.tex
+pdflatex Part02-logexposure.tex
+pdflatex Part02-logexposure.tex
+
+pdflatex Part03-ph.tex
+pdflatex Part03-ph.tex
+pdflatex Part03-ph.tex
+pdflatex Part03-ph.tex
+pdflatex Part03-ph.tex
+
+
+rm *.nav
+rm *.snm
+rm *.aux
+rm *.vrb
+rm *.out
+rm *.log
+rm *.toc
+
+mv P**pdf ../CourseNotes/Slides
+
+cd ..
+
+zip -r  CourseNotes.zip  CourseNotes
+zip -d  CourseNotes.zip __MACOSX/\*
+zip -d  CourseNotes.zip \*/.DS_Store
+
+#popd
+
+# Then you need to update the GitHub repository on GitHub
+# Then you update the GitHub Pages for the CourseNotes only on
+#    cschwarz-stat-sfu-ca.github.io/Stat-NestSurvival
+
+
+
+
+
+

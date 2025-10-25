@@ -1,3 +1,35 @@
+# Latex/Tex files
+# LaTeX temporary files
+*.aux
+*.log
+*.toc
+*.bbl
+*.blg
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.nav
+*.snm
+*.vrb
+*.xdv
+*.dvi
+*.ps
+
+# Editor-specific files
+*~
+.#*
+*.bak
+*.swp
+.DS_Store # macOS specific
+
+
+# Build directories (if applicable)
+build/
+output/
+
+
+# R files
 # History files
 .Rhistory
 .Rapp.history
