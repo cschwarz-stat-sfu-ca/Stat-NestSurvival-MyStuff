@@ -8,14 +8,57 @@
 # directory.
 
 # CourseNotes directory is the website for the course.
-# This is stored in the GitHub PAGES Stat-NestSurvival repository
+# This is stored in the GitHub Stat-NestSurvival-CourseNotes repository
 # This also includes all the Rcode and output (HTML) and other files for examples
 # This should be pushed in its entirety to the repository because it makes no sense
 # to track changes to HTML, PDF, and other pages
 
+# After I pushed the files to GitHub Stat-NestSurvival-ChourseNotes
+# navigate to the GitHub repository.
+# Click on Settings -> Pages -> Deploy from Branch 
+# Click Deploy from a Branch -> GitHub Action -> Static Html -> Commit changes 
+#    This creates a Stat-Occupance-COurseNotes / .gibhub/ workflows / static.yml file
+# Back to GitHub repository Stat-Occupancy-CourseNotes -> Setting and you will see the Page address
 
 
-# This will generate all of the note files
+# You will need to generate the index file for each directory.
+# I used the tree command
+#    https://stackoverflow.com/questions/3785055/how-can-i-create-a-simple-index-html-file-which-lists-all-files-directories
+
+# For a single directory, navigate to the directory and use
+
+tree -H '' \
+    -L 1 \
+    --noreport \
+    --houtro "" \
+    --prune \
+    --charset utf-8 \
+    --ignore-case \
+    --timefmt '%d-%b-%Y %H:%M' \
+    -I "index.html" \
+    -T 'Downloads' \
+    -s -D \
+    -o index.html
+
+# To recursively generate, navigate to directory and use 
+find  . -type d -print -exec sh -c  'tree "$0" \
+    -H "" \
+    -L 1 \
+    --noreport \
+    --houtro "" \
+    --prune \
+    --charset utf-8 \
+    --ignore-case \
+    --timefmt '%d-%b-%Y %H:%M' \
+    -I "index.html" \
+    -T 'Downloads' \
+    -s -D \
+    -o "$0/index.html"' {} \;
+
+
+# I could not get that to work, so I wrote an RScript (generate.index.html.R) that 
+# recursively goes through the working directory and applies the simple case to each
+# directory
 
 
 cd MyStuff
@@ -49,19 +92,24 @@ rm *.out
 rm *.log
 rm *.toc
 
+# The zip file is too large to store on GitHub but I can serve it from my DropBox
+# site. If you update the zip file, you may have to update the DropBox link on the
+# index file.
+
+
 mv P**pdf ../CourseNotes/Slides
 
 cd ..
 
-zip -r  CourseNotes.zip  CourseNotes
-zip -d  CourseNotes.zip __MACOSX/\*
-zip -d  CourseNotes.zip \*/.DS_Store
+zip -r  Stat-NestSurvival-CourseNotes.zip  Stat-NestSurvival-CourseNotes
+zip -d  Stat-NestSurvival-CourseNotes __MACOSX/\*
+zip -d  Stat-NestSurvival-CourseNotes \*/.DS_Store
 
 #popd
 
-# Then you need to update the GitHub repository on GitHub
-# Then you update the GitHub Pages for the CourseNotes only on
-#    cschwarz-stat-sfu-ca.github.io/Stat-NestSurvival
+
+
+
 
 
 
